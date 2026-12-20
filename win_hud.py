@@ -33,7 +33,7 @@ class HUDState:
     paused: bool = False
     stop_requested: bool = False
     voice_state: str = "off"
-    voice_lang: str = "auto"
+    voice_lang: str = "en"
     live_transcript: str = ""
     stopped_editable_text: str = ""
     live_activity: str = ""
@@ -250,10 +250,8 @@ def run_hud(
             elif action == "toggle_sleep_mode":
                 state.set_sleep_mode(not state.snapshot()["sleep_mode"])
             elif action == "toggle_lang":
-                order = ("auto", "en", "bn")
                 with state._lock:
-                    cur = state.voice_lang
-                    state.voice_lang = order[(order.index(cur) + 1) % len(order)] if cur in order else "auto"
+                    state.voice_lang = "bn" if state.voice_lang == "en" else "en"
             elif action == "toggle_vision":
                 with state._lock:
                     state.vision_enabled = not state.vision_enabled

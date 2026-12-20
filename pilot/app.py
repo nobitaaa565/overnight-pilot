@@ -956,7 +956,7 @@ class PureAgyVoiceLoop:
                         return
                     partial_busy = True
                 try:
-                    cur_l = self.hud.snapshot().get("voice_lang", "auto")
+                    cur_l = self.hud.snapshot().get("voice_lang", "en")
                     ptxt, _ = _transcribe_smart(pwav, lang_mode=cur_l)
                     if ptxt and self.active and not self._stop_event.is_set():
                         norm_p = _normalize_spoken_terms(ptxt)
@@ -993,7 +993,7 @@ class PureAgyVoiceLoop:
 
             self.hud.set_voice_state("thinking")
             self.hud.set_status("Transcribing...", "amber")
-            cur_lang = self.hud.snapshot().get("voice_lang", "auto")
+            cur_lang = self.hud.snapshot().get("voice_lang", "en")
             try:
                 heard, detected_lang = _transcribe_smart(wav, lang_mode=cur_lang)
             finally:
@@ -1062,7 +1062,7 @@ def main() -> None:
         status_text="AGY · Warming...",
         status_color="amber",
         brain_mode="antigravity",
-        voice_lang="auto",
+        voice_lang="en",
         quota_text="AGY 0 · 0 Groq",
         groq_used=0,
         groq_budget=999,

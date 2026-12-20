@@ -39,7 +39,7 @@ class HUDState:
     paused: bool = False
     stop_requested: bool = False
     voice_state: str = "off"  # off | listening | thinking | speaking
-    voice_lang: str = "auto"  # auto | en | bn
+    voice_lang: str = "en"    # en | bn
     live_transcript: str = ""
     stopped_editable_text: str = ""
     live_activity: str = ""
@@ -438,10 +438,8 @@ class NotchIslandController(AppKit.NSObject):
             )
             AppKit.NSApp.deactivate()
         elif action == "toggle_lang":
-            order = ("auto", "en", "bn")
             with self.state._lock:
-                cur = self.state.voice_lang
-                nl = order[(order.index(cur) + 1) % len(order)] if cur in order else "auto"
+                nl = "bn" if self.state.voice_lang == "en" else "en"
                 self.state.voice_lang = nl
             self.state.add_log(f"Voice lang -> {nl.upper()}")
             snap_now = self.state.snapshot()

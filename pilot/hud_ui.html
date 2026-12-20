@@ -625,7 +625,7 @@
         <div class="top-right">
           <span id="copiedFlash" class="copied-flash">Copied</span>
           <button type="button" id="badgeSleep" class="badge-pill sleep-pill" aria-pressed="false" title="Switch between Awake (co-pilot) and Asleep (overnight autonomous manager)">☀ Awake</button>
-          <button type="button" id="badgeLang" class="badge-pill" aria-pressed="true" title="Voice Language: AUTO / EN / বাংলা">AUTO</button>
+          <button type="button" id="badgeLang" class="badge-pill" aria-pressed="false" title="Voice Language: EN (click to switch to বাংলা)">EN</button>
           <span class="badge-pill" aria-pressed="true" title="Headless Antigravity CLI (agy)" style="cursor:default;display:inline-flex;align-items:center;">AGY</span>
           <button type="button" id="collapseBtn" class="collapse-btn" title="Collapse to top notch">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -1168,14 +1168,15 @@
     const isAsleep = !!s.sleep_mode;
     renderSleepUI(isAsleep);
 
-    const vLang = s.voice_lang || 'auto';
-    const langLabel = vLang === 'bn' ? 'বাংলা' : (vLang === 'en' ? 'EN' : 'AUTO');
+    const vLang = s.voice_lang || 'en';
+    const isBn = vLang === 'bn';
+    const langLabel = isBn ? 'বাংলা' : 'EN';
     if (badgeLang.textContent !== langLabel) {
       badgeLang.textContent = langLabel;
-      badgeLang.setAttribute('aria-pressed', String(vLang !== 'en'));
-      badgeLang.title = vLang === 'auto'
-        ? 'AUTO: dynamically detects English & বাংলা (click to switch to EN)'
-        : (vLang === 'en' ? 'EN: English only (click to switch to বাংলা)' : 'বাংলা: Bengali only (click to switch to AUTO)');
+      badgeLang.setAttribute('aria-pressed', String(isBn));
+      badgeLang.title = isBn
+        ? 'বাংলা active (click to switch back to English)'
+        : 'English active (click to switch to বাংলা)';
     }
 
     // Left telemetry panel: live Asleep work duration (so you see how long it worked while you were away!)
