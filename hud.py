@@ -41,6 +41,7 @@ class HUDState:
     voice_state: str = "off"  # off | listening | thinking | speaking
     voice_lang: str = "auto"  # auto | en | bn
     live_transcript: str = ""
+    stopped_editable_text: str = ""
     vision_enabled: bool = False
     audio_level: float = 0.0
     speed_text: str = ""
@@ -68,6 +69,10 @@ class HUDState:
     def set_live_transcript(self, text: str) -> None:
         with self._lock:
             self.live_transcript = text
+
+    def set_stopped_editable(self, text: str) -> None:
+        with self._lock:
+            self.stopped_editable_text = text
 
     def set_audio_level(self, level: float) -> None:
         with self._lock:
@@ -142,6 +147,7 @@ class HUDState:
                 "voice_state": self.voice_state,
                 "voice_lang": self.voice_lang,
                 "live_transcript": self.live_transcript,
+                "stopped_editable_text": self.stopped_editable_text,
                 "vision_enabled": self.vision_enabled,
                 "audio_level": self.audio_level,
                 "speed_text": self.speed_text,
@@ -455,6 +461,18 @@ class NotchIslandController(AppKit.NSObject):
                 pb.clearContents()
                 pb.setString_forType_(str(txt), AppKit.NSPasteboardTypeString)
                 self.state.add_log("Copied selection to clipboard")
+        elif action == "cancel_thinking":
+            cb = getattr(self, "on_cancel_thinking", None)
+            if cb:
+                cb()
+            self._push_state_now()
+        elif action == "edit_last_input":
+            cb = getattr(self, "on_edit_last_input", None)
+            if cb:
+                cb()
+            if self.expanded:
+                self.panel.makeKeyWindow()
+            self._push_state_now()
         elif action == "stop_state":
             # Stop current voice/thinking/speaking state WITHOUT closing the Dynamic Island!
             was_voice = self.state.snapshot()["voice_state"] != "off"
@@ -551,6 +569,8 @@ def run_hud(
     on_voice_toggle: Callable[[], bool] | None = None,
     on_text_send: Callable[[str], None] | None = None,
     on_stop_state: Callable[[], None] | None = None,
+    on_cancel_thinking: Callable[[], None] | None = None,
+    on_edit_last_input: Callable[[], None] | None = None,
     auto_close_sec: float | None = None,
 ) -> None:
     global _ACTIVE_CONTROLLER
@@ -560,6 +580,8 @@ def run_hud(
     controller = NotchIslandController.alloc().initWithState_onModeChange_onVoiceToggle_onTextSend_onStopState_(
         state, on_mode_change, on_voice_toggle, on_text_send, on_stop_state
     )
+    controller.on_cancel_thinking = on_cancel_thinking
+    controller.on_edit_last_input = on_edit_last_input
     _ACTIVE_CONTROLLER = controller
 
     if auto_close_sec is not None:

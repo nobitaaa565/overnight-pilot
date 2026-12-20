@@ -233,7 +233,9 @@ class OptionBHeadlessManager:
         self._was_asleep = False
         self._turn_busy = False
         self._last_spoken_reply = ""
+        self._last_submitted_prompt = ""
         self._interrupted_prefix = ""
+        self._explicit_stop = False
         self.speaker = StreamingSpeaker()
         self._barge_event = threading.Event()
         self._cancel_turn = threading.Event()
@@ -341,7 +343,10 @@ class OptionBHeadlessManager:
         self._barge_event.set()
         self.speaker.abort()
         self._interrupted_prefix = ""
+        self._explicit_stop = False
+        self._last_submitted_prompt = clean
         self.hud.set_live_transcript("")
+        self.hud.set_stopped_editable("")
         record_working_style(clean)
         if append_to_last_user:
             self.hud.remove_trailing_thinking_placeholder()
@@ -355,6 +360,28 @@ class OptionBHeadlessManager:
             self._goal_queue.append((clean, speak_reply, overnight_mode))
         append_report(f"Queued Command ({'overnight' if overnight_mode else 'warm'}): {clean}")
         self.hud.add_log(f"AGY Cmd: {clean[:52]}")
+
+    def cancel_thinking_only(self) -> None:
+        """Stop active thinking turn cleanly without closing mic; mark last user input editable (do NOT auto-append)."""
+        self._explicit_stop = True
+        self._cancel_turn.set()
+        self._barge_event.set()
+        self.speaker.abort()
+        self._interrupted_prefix = ""
+        self.hud.remove_trailing_thinking_placeholder()
+        if self._last_submitted_prompt:
+            self.hud.set_stopped_editable(self._last_submitted_prompt)
+        self.hud.set_status("Stopped · Ready", "cyan")
+
+    def start_edit_last_input(self) -> None:
+        """User explicitly clicked Edit on their stopped input -> arm append mode for voice/text."""
+        stopped = (self.hud.snapshot().get("stopped_editable_text") or self._last_submitted_prompt or "").strip()
+        if not stopped:
+            return
+        self.hud.set_stopped_editable("")
+        self._interrupted_prefix = stopped
+        self.hud.set_live_transcript(stopped)
+        self.hud.set_status("Editing · Speak or type", "amber")
 
     def stop_active_run(self) -> None:
         self.speaker.abort()
@@ -456,7 +483,7 @@ class OptionBHeadlessManager:
             fast_reply = self._try_instant_local_command(user_prompt)
             if fast_reply:
                 dt = round(time.time() - t0, 2)
-                meta = f"Instant Local · {dt}s · 0 AGY"
+                meta = f"Pilot Instant · {dt}s"
                 self.hud.update_last_ai_message(fast_reply, meta=meta)
                 self.hud.set_speed_text(f"Fast · {dt}s")
                 self.hud.set_status("AGY · Warm", "green")
@@ -587,8 +614,14 @@ class OptionBHeadlessManager:
                             pass
                         self._ensure_warm_agy()
                     threading.Thread(target=_recycle, args=(old_proc,), daemon=True).start()
-                # ONLY append onto the previous line if STILL purely thinking (no output, no tool executed, within 10s)!
-                if not streamed and not final_resp and not had_tool_call and (time.time() - t0) < 10.0:
+                # If user clicked explicit Stop button, keep _interrupted_prefix EMPTY so speaking starts a fresh input
+                # unless they explicitly click Edit!
+                if self._explicit_stop:
+                    self._explicit_stop = False
+                    self._interrupted_prefix = ""
+                    self.hud.remove_trailing_thinking_placeholder()
+                    self.hud.set_stopped_editable(user_prompt)
+                elif not streamed and not final_resp and not had_tool_call and (time.time() - t0) < 10.0:
                     self._interrupted_prefix = user_prompt
                     self.hud.remove_trailing_thinking_placeholder()
                 else:
@@ -599,7 +632,7 @@ class OptionBHeadlessManager:
             self._interrupted_prefix = ""
             dt = round(time.time() - t0, 1)
             reply = final_resp or streamed.strip() or "(done)"
-            meta = f"AGY Warm (hydrogen) · {dt}s · 0 Groq"
+            meta = f"Pilot (AGY) · {dt}s"
             self.hud.update_last_ai_message(reply[:600], meta=meta)
             self.hud.set_speed_text(f"AGY · {dt}s")
             self.hud.set_status("AGY · Warm", "green")
@@ -960,7 +993,11 @@ def main() -> None:
 
     def _on_text(txt: str) -> None:
         is_asleep = bool(hud_state.snapshot()["sleep_mode"])
-        manager.submit_command(txt, speak_reply=False, overnight_mode=is_asleep)
+        pfx = (manager._interrupted_prefix or "").strip()
+        if pfx and txt.strip().startswith(pfx):
+            manager.submit_command(txt, speak_reply=False, overnight_mode=is_asleep, append_to_last_user=True)
+        else:
+            manager.submit_command(txt, speak_reply=False, overnight_mode=is_asleep)
 
     def _on_stop() -> None:
         voice.stop()
@@ -974,6 +1011,8 @@ def main() -> None:
         on_voice_toggle=voice.toggle,
         on_text_send=_on_text,
         on_stop_state=_on_stop,
+        on_cancel_thinking=manager.cancel_thinking_only,
+        on_edit_last_input=manager.start_edit_last_input,
     )
 
 

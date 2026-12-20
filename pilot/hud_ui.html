@@ -434,6 +434,31 @@
       30% { transform: translateY(-4.5px) scale(1.15); opacity: 1; }
     }
 
+    /* Inline Stop-thinking & Edit-stopped-input pills */
+    .thinking-row {
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .inline-stop-btn, .inline-edit-btn {
+      height: 20px; padding: 0 8px; border-radius: 999px;
+      font-family: var(--font-ui); font-size: 9.5px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease, color 140ms ease;
+    }
+    .inline-stop-btn {
+      border: 1px solid rgba(255, 92, 92, 0.35);
+      background: rgba(255, 92, 92, 0.14); color: #FF8A8A;
+    }
+    .inline-stop-btn:hover { background: rgba(255, 92, 92, 0.28); color: #FFD0D0; }
+    .inline-stop-btn:active { transform: scale(0.94); }
+
+    .inline-edit-btn {
+      border: 1px solid rgba(245, 183, 49, 0.35);
+      background: rgba(245, 183, 49, 0.12); color: var(--amber);
+      margin-right: 6px; flex-shrink: 0;
+    }
+    .inline-edit-btn:hover { background: rgba(245, 183, 49, 0.24); color: #FFE199; }
+    .inline-edit-btn:active { transform: scale(0.94); }
+
     .stopped-pill {
       position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%) translateY(6px);
       font-size: 10px; font-weight: 600; color: var(--sage-muted);
@@ -525,14 +550,14 @@
       </div>
       <div class="notch-safe-gap"></div>
       <div class="collapsed-right">
-        <span class="collapsed-metrics tabular" id="collapsedMetrics">0/700</span>
+        <span class="collapsed-metrics tabular" id="collapsedMetrics">AGY 0</span>
         <canvas id="miniWaveCanvas" class="mini-wave-canvas"></canvas>
-        <button type="button" id="collapsedSleepBtn" class="collapsed-sleep-btn" aria-pressed="false" title="Toggle Awake (standby) / Asleep (continuous auto-work)">
+        <button type="button" id="collapsedSleepBtn" class="collapsed-sleep-btn" aria-pressed="false" title="Toggle Awake (co-pilot) / Asleep (overnight autonomous manager)">
           <svg id="collapsedSleepIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
           </svg>
         </button>
-        <button type="button" id="collapsedMicBtn" class="collapsed-mic-btn" aria-pressed="false" title="Speak live in compact mode">
+        <button type="button" id="collapsedMicBtn" class="collapsed-mic-btn" aria-pressed="false" title="Live Voice (or double-tap ⌥⌥)">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
             <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
@@ -587,11 +612,11 @@
         <div class="notch-safe-gap"></div>
         <div class="top-right">
           <span id="copiedFlash" class="copied-flash">Copied</span>
-          <button type="button" id="badgeSleep" class="badge-pill sleep-pill" aria-pressed="false" title="Switch between Awake (standby) and Asleep (continuous overnight auto-work)">☀ Awake</button>
-          <button type="button" id="badgeLang" class="badge-pill" aria-pressed="true" title="Toggle Voice Input Language (BN = বাংলা / EN = English)">BN</button>
-          <button type="button" id="badgeGroq" class="badge-pill" aria-pressed="true" title="Antigravity Headless CLI (agy)">AGY</button>
-          <button type="button" id="badge4B" class="badge-pill" aria-pressed="true" title="mac-desktop MCP Server">MCP</button>
-          <button type="button" id="badgeEye" class="badge-pill" aria-pressed="false" title="Toggle Vision Eye">Eye</button>
+          <button type="button" id="badgeSleep" class="badge-pill sleep-pill" aria-pressed="false" title="Switch between Awake (co-pilot) and Asleep (overnight autonomous manager)">☀ Awake</button>
+          <button type="button" id="badgeLang" class="badge-pill" aria-pressed="true" title="Voice Language: AUTO / EN / বাংলা">AUTO</button>
+          <button type="button" id="badgeGroq" class="badge-pill" aria-pressed="true" title="Headless Antigravity CLI (agy)">AGY</button>
+          <button type="button" id="badge4B" class="badge-pill" aria-pressed="true" title="Local Desktop MCP Server">MCP</button>
+          <button type="button" id="badgeEye" class="badge-pill" aria-pressed="false" title="Toggle Screen Vision">Eye</button>
           <button type="button" id="collapseBtn" class="collapse-btn" title="Collapse to top notch">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="18 15 12 9 6 15"/>
@@ -608,21 +633,21 @@
             </svg>
           </span>
           <div class="telemetry-val tabular" id="speedValue">Ready</div>
-          <button type="button" id="routeCycleBtn" class="telemetry-cycle-btn" title="Click to cycle routing">Groq-First</button>
+          <button type="button" id="routeCycleBtn" class="telemetry-cycle-btn" title="Headless Antigravity Engine">AGY Headless</button>
         </div>
 
         <div class="center-stage">
           <div id="paneLive" class="live-pane">
             <div id="ropeLayer" class="rope-layer">
               <canvas id="sinuousCanvas" class="sinuous-canvas"></canvas>
-              <div id="ropeHint" class="rope-hint">Ready — click <strong>Talk Live</strong> or type below</div>
+              <div id="ropeHint" class="rope-hint">Ready — click <strong>Talk Live</strong> or press <strong>⌥⌥</strong></div>
             </div>
 
             <div id="kineticLayer" class="kinetic-layer">
               <div class="kinetic-inner" id="kineticInner"></div>
             </div>
 
-            <div id="stoppedPill" class="stopped-pill">State stopped · Island active</div>
+            <div id="stoppedPill" class="stopped-pill">Stopped · Pilot ready</div>
           </div>
         </div>
 
@@ -633,12 +658,12 @@
             </svg>
           </span>
           <div class="telemetry-val tabular" id="quotaValue">0 AGY</div>
-          <div class="telemetry-label tabular" id="localLabel">0 Groq</div>
+          <div class="telemetry-label tabular" id="localLabel">$0 API</div>
         </div>
       </div>
 
       <form id="dockForm" class="action-dock" autocomplete="off">
-        <button type="button" id="slidersBtn" class="matte-circle" title="Cycle Groq-First / Hybrid / Local-Only">
+        <button type="button" id="slidersBtn" class="matte-circle" title="Antigravity Headless Routing">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor"/>
             <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/>
@@ -646,14 +671,14 @@
           </svg>
         </button>
 
-        <button type="button" id="visionBtn" class="matte-circle vision-btn" aria-pressed="false" title="Toggle Vision Eye">
+        <button type="button" id="visionBtn" class="matte-circle vision-btn" aria-pressed="false" title="Toggle Screen Vision">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
           </svg>
         </button>
 
         <div class="input-capsule">
-          <input id="dockInput" type="text" class="dock-input" placeholder="Give Overnight Pilot (Antigravity /goal) a goal or Talk Live..." />
+          <input id="dockInput" type="text" class="dock-input" placeholder="Tell Pilot what to do or press ⌥⌥ to talk..." />
           <button type="submit" id="primaryPillBtn" class="primary-pill-btn">Talk Live</button>
         </div>
 
@@ -1085,7 +1110,18 @@
         : `<span class="k-word" style="animation-delay:${Math.min((i - fromIdx) * 32, 360)}ms">${esc(w)}</span>`
     ).join('');
   };
-  const thinkingDotsHtml = '<span class="thinking-dots" aria-label="Thinking"><span></span><span></span><span></span></span>';
+  const thinkingDotsHtml = '<div class="thinking-row"><span class="thinking-dots" aria-label="Thinking"><span></span><span></span><span></span></span><button type="button" class="inline-stop-btn" onmousedown="event.preventDefault();event.stopPropagation();window.__cancelThinking()" title="Stop thinking">■ Stop</button></div>';
+  window.__cancelThinking = () => { send({ action: 'cancel_thinking' }); };
+  let lastStoppedEditable = '';
+  window.__editLastInput = () => {
+    const txt = lastStoppedEditable;
+    send({ action: 'edit_last_input' });
+    if (live.expanded && txt) {
+      dockInput.value = txt + ' ';
+      updatePrimaryPill();
+      dockInput.focus();
+    }
+  };
 
   /* LIVE BRIDGE FROM PYTHON HUDState */
   window.updateIsland = (s) => {
@@ -1143,15 +1179,15 @@
     }
 
     quotaValue.textContent = `${s.groq_used || 0} AGY`;
-    localLabel.textContent = '0 Groq';
+    localLabel.textContent = '$0 API';
 
     if (live.mode === 'listening') {
-      ropeHint.innerHTML = 'Listening — speak naturally or click <strong>Stop Mic</strong>';
-      collapsedRopeHint.innerHTML = 'Listening in compact mode — <strong>speak now</strong>';
+      ropeHint.innerHTML = 'Listening — speak naturally or press <strong>⌥⌥</strong> to stop';
+      collapsedRopeHint.innerHTML = 'Listening — <strong>speak now</strong>';
     } else if (isAsleep) {
       ropeHint.innerHTML = `<strong>☾ Asleep Mode</strong> · ${esc(cleanStatus)} — click <strong>Asleep</strong> when back`;
     } else {
-      ropeHint.innerHTML = `<strong>☀ Awake (Standby)</strong> — click <strong>Asleep</strong> for auto-work or <strong>Talk Live</strong>`;
+      ropeHint.innerHTML = `<strong>☀ Awake · Ready</strong> — press <strong>⌥⌥</strong> or click <strong>Talk Live</strong>`;
     }
 
     updatePrimaryPill();
@@ -1159,7 +1195,9 @@
     // Update kinetic conversation (both Expanded scrollable stage AND Collapsed compact drawer)
     const msgs = s.chat_messages || [];
     const liveTx = String(s.live_transcript || '').trim();
-    const cHash = JSON.stringify(msgs) + '||' + liveTx;
+    const stoppedEdit = String(s.stopped_editable_text || '').trim();
+    lastStoppedEditable = stoppedEdit;
+    const cHash = JSON.stringify(msgs) + '||' + liveTx + '||' + stoppedEdit;
     if (cHash !== lastChatHash) {
       const nearBottom = (kineticLayer.scrollHeight - kineticLayer.scrollTop - kineticLayer.clientHeight) < 40;
       const isNew = msgs.length > lastChatLen;
@@ -1190,7 +1228,11 @@
           const isLatest = i === visibleRecent.length - 1 && !liveTx;
           if (m.role === 'user') {
             const glided = !isLatest ? ' glided-up' : '';
-            return `<div class="user-utterance-wrap${glided}"><div class="user-utterance">${wrapWords(m.text, isLatest && isNew)}</div></div>`;
+            const showEdit = Boolean(isLatest && stoppedEdit && String(m.text || '').trim() === stoppedEdit);
+            const editBtn = showEdit
+              ? '<button type="button" class="inline-edit-btn" onmousedown="event.preventDefault();event.stopPropagation();window.__editLastInput()" title="Edit or append to this input">✎ Edit</button>'
+              : '';
+            return `<div class="user-utterance-wrap${glided}">${editBtn}<div class="user-utterance">${wrapWords(m.text, isLatest && isNew)}</div></div>`;
           }
           const isThinking = String(m.text || '').trim() === '...';
           if (!isThinking) live.lastAiText = m.text;
@@ -1214,17 +1256,21 @@
         if (nearBottom || liveTx) kineticLayer.scrollTop = kineticLayer.scrollHeight;
 
         // Sync compact collapsed drawer with live voice line or latest exchange
+        const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
         if (liveTx) {
           collapsedUserText.innerHTML = wrapWords(liveTx, liveChanged, prevLiveWords);
           collapsedUserWrap.classList.remove('glided-up');
         } else {
           const lastUser = [...msgs].reverse().find(m => m.role === 'user');
           if (lastUser) {
-            collapsedUserText.textContent = lastUser.text;
-            collapsedUserWrap.classList.toggle('glided-up', !!([...msgs].reverse().find(m => m.role === 'ai')));
+            const showCompactEdit = Boolean(stoppedEdit && String(lastUser.text || '').trim() === stoppedEdit);
+            collapsedUserText.innerHTML = showCompactEdit
+              ? `<button type="button" class="inline-edit-btn" onmousedown="event.preventDefault();event.stopPropagation();window.__editLastInput()">✎ Edit</button>${esc(lastUser.text)}`
+              : esc(lastUser.text);
+            collapsedUserWrap.classList.toggle('glided-up', Boolean(lastMsg && lastMsg.role === 'ai'));
           }
         }
-        const lastAi = [...msgs].reverse().find(m => m.role === 'ai');
+        const lastAi = (lastMsg && lastMsg.role === 'ai') ? lastMsg : null;
         if (lastAi && !liveTx) {
           const isThinking = String(lastAi.text || '').trim() === '...';
           if (isThinking) {
@@ -1238,10 +1284,11 @@
             collapsedAiMeta.classList.toggle('visible', !!lastAi.meta);
             collapsedCopyBtn.classList.add('ready');
           }
-        } else if (liveTx) {
+        } else {
           collapsedAiText.innerHTML = '';
           collapsedAiMeta.textContent = '';
           collapsedAiMeta.classList.remove('visible');
+          collapsedCopyBtn.classList.remove('ready');
         }
         collapsedKinetic.scrollTop = collapsedKinetic.scrollHeight;
       }

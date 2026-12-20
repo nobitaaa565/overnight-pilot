@@ -35,6 +35,7 @@ class HUDState:
     voice_state: str = "off"
     voice_lang: str = "auto"
     live_transcript: str = ""
+    stopped_editable_text: str = ""
     vision_enabled: bool = False
     audio_level: float = 0.0
     speed_text: str = ""
@@ -62,6 +63,10 @@ class HUDState:
     def set_live_transcript(self, text: str) -> None:
         with self._lock:
             self.live_transcript = text
+
+    def set_stopped_editable(self, text: str) -> None:
+        with self._lock:
+            self.stopped_editable_text = text
 
     def set_audio_level(self, level: float) -> None:
         with self._lock:
@@ -136,6 +141,7 @@ class HUDState:
                 "voice_state": self.voice_state,
                 "voice_lang": self.voice_lang,
                 "live_transcript": self.live_transcript,
+                "stopped_editable_text": self.stopped_editable_text,
                 "vision_enabled": self.vision_enabled,
                 "audio_level": self.audio_level,
                 "speed_text": self.speed_text,
@@ -159,6 +165,8 @@ def run_hud(
     on_voice_toggle: Callable[[], bool] | None = None,
     on_text_send: Callable[[str], None] | None = None,
     on_stop_state: Callable[[], None] | None = None,
+    on_cancel_thinking: Callable[[], None] | None = None,
+    on_edit_last_input: Callable[[], None] | None = None,
     auto_close_sec: float | None = None,
 ) -> None:
     import webview
@@ -230,6 +238,12 @@ def run_hud(
                 txt = str((body or {}).get("text") or "")
                 if txt:
                     pyperclip.copy(txt)
+            elif action == "cancel_thinking":
+                if on_cancel_thinking:
+                    on_cancel_thinking()
+            elif action == "edit_last_input":
+                if on_edit_last_input:
+                    on_edit_last_input()
             elif action == "stop_state":
                 if on_stop_state:
                     on_stop_state()
