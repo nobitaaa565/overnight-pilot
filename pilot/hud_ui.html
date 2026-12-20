@@ -459,6 +459,27 @@
     .inline-edit-btn:hover { background: rgba(245, 183, 49, 0.24); color: #FFE199; }
     .inline-edit-btn:active { transform: scale(0.94); }
 
+    /* Bottom-center real-time work line (like Gemini / Antigravity live activity ticker) */
+    .live-activity-bar {
+      position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+      max-width: 94%; display: inline-flex; align-items: center; gap: 6px;
+      padding: 2.5px 10px; border-radius: 999px;
+      background: rgba(18, 26, 20, 0.88); border: 1px solid rgba(53, 232, 63, 0.2);
+      font-size: 10px; font-weight: 500; color: #B9E8BE;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      opacity: 0; pointer-events: none; z-index: 5;
+      transition: opacity 220ms ease;
+    }
+    .live-activity-bar.show { opacity: 1; }
+    .act-spinner {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+      background: var(--lime); box-shadow: 0 0 8px rgba(53, 232, 63, 0.75);
+      animation: dotPulse 0.9s ease-in-out infinite;
+    }
+    .live-activity-text {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
     .stopped-pill {
       position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%) translateY(6px);
       font-size: 10px; font-weight: 600; color: var(--sage-muted);
@@ -541,16 +562,12 @@
     <!-- COLLAPSED TOP-NOTCH PILL (FLANKS MACBOOK NOTCH) -->
     <div id="collapsedBar" class="collapsed-bar">
       <div class="collapsed-left">
-        <span class="collapsed-brand">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-          PILOT
-        </span>
         <span class="live-dot" id="collapsedDot" data-state="ready"></span>
-        <span class="collapsed-status" id="collapsedStatus">Ready</span>
+        <span class="collapsed-status" id="collapsedStatus">Standby</span>
       </div>
       <div class="notch-safe-gap"></div>
       <div class="collapsed-right">
-        <span class="collapsed-metrics tabular" id="collapsedMetrics">AGY 0</span>
+        <span class="collapsed-metrics tabular" id="collapsedMetrics">0m</span>
         <canvas id="miniWaveCanvas" class="mini-wave-canvas"></canvas>
         <button type="button" id="collapsedSleepBtn" class="collapsed-sleep-btn" aria-pressed="false" title="Toggle Awake (co-pilot) / Asleep (overnight autonomous manager)">
           <svg id="collapsedSleepIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -601,13 +618,8 @@
     <div class="expanded-shell">
       <header class="top-bar">
         <div class="top-left">
-          <span class="brand-logo">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-            PILOT
-          </span>
-          <span class="brand-sep">·</span>
-          <span class="live-status-text" id="liveStatusText">Ready</span>
           <span class="live-dot" id="liveDot" data-state="ready"></span>
+          <span class="live-status-text" id="liveStatusText">Standby</span>
         </div>
         <div class="notch-safe-gap"></div>
         <div class="top-right">
@@ -630,33 +642,38 @@
               <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M10 2h4"/>
             </svg>
           </span>
-          <div class="telemetry-val tabular" id="speedValue">Ready</div>
-          <button type="button" id="routeCycleBtn" class="telemetry-cycle-btn" title="Headless Antigravity Engine">AGY Headless</button>
+          <div class="telemetry-val tabular" id="speedValue">0m 00s</div>
+          <div class="telemetry-label" id="routeCycleBtn">Asleep Time</div>
         </div>
 
         <div class="center-stage">
           <div id="paneLive" class="live-pane">
             <div id="ropeLayer" class="rope-layer">
               <canvas id="sinuousCanvas" class="sinuous-canvas"></canvas>
-              <div id="ropeHint" class="rope-hint">Ready — click <strong>Talk Live</strong> or press <strong>⌥⌥</strong></div>
+              <div id="ropeHint" class="rope-hint">Standby — click <strong>Talk Live</strong> or press <strong>⌥⌥</strong></div>
             </div>
 
             <div id="kineticLayer" class="kinetic-layer">
               <div class="kinetic-inner" id="kineticInner"></div>
             </div>
 
-            <div id="stoppedPill" class="stopped-pill">Stopped · Pilot ready</div>
+            <div id="liveActivityBar" class="live-activity-bar">
+              <span class="act-spinner"></span>
+              <span id="liveActivityText" class="live-activity-text"></span>
+            </div>
+
+            <div id="stoppedPill" class="stopped-pill">Stopped · Standby</div>
           </div>
         </div>
 
         <div class="telemetry-col right">
           <span class="telemetry-icon">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              <polyline points="20 6 9 17 4 12"/>
             </svg>
           </span>
-          <div class="telemetry-val tabular" id="quotaValue">0 AGY</div>
-          <div class="telemetry-label tabular" id="localLabel">$0 API</div>
+          <div class="telemetry-val tabular" id="quotaValue">0 Done</div>
+          <div class="telemetry-label tabular" id="localLabel">Standby</div>
         </div>
       </div>
 
@@ -734,6 +751,8 @@
   const ropeHint = document.getElementById('ropeHint');
   const kineticLayer = document.getElementById('kineticLayer');
   const kineticInner = document.getElementById('kineticInner');
+  const liveActivityBar = document.getElementById('liveActivityBar');
+  const liveActivityText = document.getElementById('liveActivityText');
   const stoppedPill = document.getElementById('stoppedPill');
 
   const dockForm = document.getElementById('dockForm');
@@ -1048,10 +1067,15 @@
   function drawMiniWave(t, amp) {
     mCtx.clearRect(0, 0, mW, mH);
     const bars = 5, gap = 2.5, barW = 2.6, startX = (mW - (bars * barW + (bars - 1) * gap)) * 0.5;
+    const isMoving = live.mode === 'listening' || live.mode === 'thinking' || live.mode === 'speaking';
     mCtx.fillStyle = live.mode === 'listening' ? '#F5B731' : '#35E83F';
+    const steadyHeights = [4, 7, 10, 7, 4];
     for (let i = 0; i < bars; i++) {
-      const wave = 0.35 + 0.65 * Math.abs(Math.sin(t * 5.2 + i * 0.95));
-      const hh = Math.max(3, Math.min(mH - 1, (3 + amp * 11) * wave));
+      let hh = steadyHeights[i];
+      if (isMoving) {
+        const wave = 0.35 + 0.65 * Math.abs(Math.sin(t * 5.2 + i * 0.95));
+        hh = Math.max(3, Math.min(mH - 1, (3 + amp * 11) * wave));
+      }
       mCtx.beginPath();
       mCtx.roundRect(startX + i * (barW + gap), (mH - hh) * 0.5, barW, hh, 2);
       mCtx.fill();
@@ -1127,9 +1151,19 @@
     if (live.vision && !prevVision) live.visionScan = 1.0;
     prevVision = live.vision;
 
-    const cleanStatus = (s.status_text || 'Ready').replace(' · Active', '');
+    const cleanStatus = (s.status_text || 'Standby').replace(' · Active', '').replace('AGY · Warm', 'Standby');
+    const liveAct = String(s.live_activity || '').trim();
     liveStatusText.textContent = cleanStatus;
-    collapsedStatus.textContent = cleanStatus;
+    // In collapsed mode, always show what is REALLY happening in real time!
+    collapsedStatus.textContent = liveAct || cleanStatus;
+
+    // Bottom-center real-time activity line in expanded mode (especially during Asleep work!)
+    if (liveAct) {
+      liveActivityText.textContent = liveAct;
+      liveActivityBar.classList.add('show');
+    } else {
+      liveActivityBar.classList.remove('show');
+    }
 
     const isAsleep = !!s.sleep_mode;
     renderSleepUI(isAsleep);
@@ -1144,20 +1178,22 @@
         : (vLang === 'en' ? 'EN: English only (click to switch to বাংলা)' : 'বাংলা: Bengali only (click to switch to AUTO)');
     }
 
-    routeCycleBtn.textContent = 'AGY Headless';
+    // Left telemetry panel: live Asleep work duration (so you see how long it worked while you were away!)
+    const asleepSec = Math.max(0, Math.floor(Number(s.asleep_elapsed_sec || 0)));
+    const hrs = Math.floor(asleepSec / 3600);
+    const mins = Math.floor((asleepSec % 3600) / 60);
+    const secs = asleepSec % 60;
+    const fmtDur = hrs > 0
+      ? `${hrs}h ${String(mins).padStart(2, '0')}m`
+      : `${mins}m ${String(secs).padStart(2, '0')}s`;
+    speedValue.textContent = fmtDur;
+    routeCycleBtn.textContent = isAsleep ? 'Asleep · Live' : 'Asleep Time';
+    collapsedMetrics.textContent = isAsleep ? fmtDur : (asleepSec > 0 ? `${hrs > 0 ? hrs + 'h' : mins + 'm'}` : 'Standby');
 
-    if (s.speed_text) {
-      const m = s.speed_text.match(/([\d.]+)\s*s/);
-      const shortSp = m ? `${m[1]}s` : 'AGY';
-      speedValue.textContent = shortSp;
-      collapsedMetrics.textContent = shortSp;
-    } else {
-      speedValue.textContent = live.mode === 'listening' ? 'Live' : (isAsleep ? 'Auto' : 'Ready');
-      collapsedMetrics.textContent = `AGY ${s.groq_used || 0}`;
-    }
-
-    quotaValue.textContent = `${s.groq_used || 0} AGY`;
-    localLabel.textContent = '$0 API';
+    // Right telemetry panel: Tasks Completed + Active Supervised App
+    const doneCnt = Number(s.tasks_completed || 0);
+    quotaValue.textContent = `${doneCnt} Done`;
+    localLabel.textContent = String(s.active_target_app || 'Standby');
 
     if (live.mode === 'listening') {
       ropeHint.innerHTML = 'Listening — speak naturally or press <strong>⌥⌥</strong> to stop';

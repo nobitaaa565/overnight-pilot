@@ -36,6 +36,11 @@ class HUDState:
     voice_lang: str = "auto"
     live_transcript: str = ""
     stopped_editable_text: str = ""
+    live_activity: str = ""
+    asleep_started_ts: float = 0.0
+    asleep_total_sec: float = 0.0
+    tasks_completed: int = 0
+    active_target_app: str = "Standby"
     vision_enabled: bool = False
     audio_level: float = 0.0
     speed_text: str = ""
@@ -68,6 +73,18 @@ class HUDState:
         with self._lock:
             self.stopped_editable_text = text
 
+    def set_live_activity(self, text: str, target_app: str | None = None) -> None:
+        with self._lock:
+            self.live_activity = text
+            if target_app:
+                self.active_target_app = target_app
+
+    def increment_tasks(self, target_app: str | None = None) -> None:
+        with self._lock:
+            self.tasks_completed += 1
+            if target_app:
+                self.active_target_app = target_app
+
     def set_audio_level(self, level: float) -> None:
         with self._lock:
             self.audio_level = round(float(level), 3)
@@ -82,14 +99,21 @@ class HUDState:
 
     def set_sleep_mode(self, asleep: bool) -> None:
         with self._lock:
+            was = self.sleep_mode
             self.sleep_mode = bool(asleep)
-            if self.sleep_mode:
+            now = time.time()
+            if self.sleep_mode and not was:
+                self.asleep_started_ts = now
                 self.paused = False
-                self.status_text = "Asleep · Auto-Run"
+                self.status_text = "Asleep · Working"
                 self.status_color = "green"
-            else:
-                self.status_text = "Awake · Standby"
-                self.status_color = "cyan"
+            elif not self.sleep_mode and was:
+                if self.asleep_started_ts > 0:
+                    self.asleep_total_sec += max(0.0, now - self.asleep_started_ts)
+                    self.asleep_started_ts = 0.0
+                self.live_activity = ""
+                self.status_text = "Standby"
+                self.status_color = "green"
 
     def add_chat_message(self, role: str, text: str, meta: str = "") -> None:
         ts = time.strftime("%H:%M")
@@ -142,6 +166,13 @@ class HUDState:
                 "voice_lang": self.voice_lang,
                 "live_transcript": self.live_transcript,
                 "stopped_editable_text": self.stopped_editable_text,
+                "live_activity": self.live_activity,
+                "asleep_elapsed_sec": round(
+                    self.asleep_total_sec + (max(0.0, time.time() - self.asleep_started_ts) if self.asleep_started_ts > 0 else 0.0),
+                    1,
+                ),
+                "tasks_completed": self.tasks_completed,
+                "active_target_app": self.active_target_app,
                 "vision_enabled": self.vision_enabled,
                 "audio_level": self.audio_level,
                 "speed_text": self.speed_text,

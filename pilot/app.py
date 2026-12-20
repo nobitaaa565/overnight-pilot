@@ -212,6 +212,41 @@ def _transcribe_smart(wav_path: Path, lang_mode: str = "auto") -> tuple[str, str
     return en_txt, "en"
 
 
+_TOOL_ACTIVITY_LABELS = {
+    "read_app_state": "Reading app output & memory...",
+    "switch_app": "Switching app window...",
+    "focus_window": "Focusing target window...",
+    "focus_chrome_tab": "Switching Chrome tab...",
+    "list_chrome_tabs": "Checking open Chrome tabs...",
+    "list_app_windows": "Scanning open windows...",
+    "send_prompt": "Sending prompt to app...",
+    "click_safe_approval": "Approving safe permission...",
+    "list_clickable_elements": "Scanning UI buttons...",
+    "click_element_id": "Clicking UI element...",
+    "scroll_app": "Scrolling window...",
+    "capture_window": "Inspecting screen...",
+    "update_app_memory": "Saving isolated app memory...",
+    "verify_mp4": "Verifying rendered MP4...",
+    "check_render_lock": "Checking 16 GB render lock...",
+    "manage_allowed_apps": "Updating allowed apps...",
+}
+
+
+def _describe_stream_event(ev: dict) -> tuple[str | None, str | None]:
+    """Extract a clean human-readable 1-line live activity string + target app from an `agy` stream-json event."""
+    su = ev.get("step_update") or {}
+    tname = str(ev.get("tool_name") or su.get("tool_name") or "").strip()
+    if not tname and isinstance(su.get("tool_call"), dict):
+        tname = str(su["tool_call"].get("name") or "")
+    if tname:
+        short = tname.split("__")[-1].split(":")[-1].strip()
+        label = _TOOL_ACTIVITY_LABELS.get(short, f"Running {short}...")
+        raw_s = json.dumps(ev)
+        target = "Gemini" if "Gemini" in raw_s else ("Antigravity" if "Antigravity" in raw_s else ("Chrome" if "Chrome" in raw_s else None))
+        return label, target
+    return None, None
+
+
 class OptionBHeadlessManager:
     """
     100% Antigravity-powered headless manager (ZERO Groq API calls):
@@ -422,9 +457,12 @@ class OptionBHeadlessManager:
                 continue
             verdict, reason = evaluate_popup(txt)
             if verdict in ("allow", "review"):
+                self.hud.set_live_activity(f"Clicking {btn} in {app_name}...", target_app=app_name)
                 ok = click_approval_button(app_name, btn)
                 append_report(f"Auto-approved `{btn}` in {app_name} (clicked={ok}): {reason}")
                 self.hud.add_log(f"Approved {btn} in {app_name}")
+                if ok:
+                    self.hud.increment_tasks(target_app=app_name)
                 acted = True
             elif verdict == "deny":
                 switch_app(app_name)
@@ -497,7 +535,9 @@ class OptionBHeadlessManager:
                 meta = f"Pilot Instant · {dt}s"
                 self.hud.update_last_ai_message(fast_reply, meta=meta)
                 self.hud.set_speed_text(f"Fast · {dt}s")
-                self.hud.set_status("AGY · Warm", "green")
+                self.hud.set_status("Standby", "green")
+                self.hud.set_live_activity("")
+                self.hud.increment_tasks()
                 _save_conv_turn(user_prompt, fast_reply)
                 if speak_reply:
                     self._last_spoken_reply = fast_reply
@@ -526,7 +566,8 @@ class OptionBHeadlessManager:
                 )
                 self._warm_primed = True
 
-            self.hud.set_status("AGY · Thinking", "amber")
+            self.hud.set_status("Thinking...", "amber")
+            self.hud.set_live_activity("Analyzing your request...")
             self.turns_count += 1
             self.hud.set_quota(self.turns_count, 999, 0)
 
@@ -588,6 +629,9 @@ class OptionBHeadlessManager:
                 except Exception:
                     continue
                 etype = ev.get("event")
+                act_lbl, act_app = _describe_stream_event(ev)
+                if act_lbl:
+                    self.hud.set_live_activity(act_lbl, target_app=act_app)
                 if etype in ("tool_use", "tool_call", "tool_result"):
                     had_tool_call = True
                 if etype == "step_update":
@@ -646,7 +690,9 @@ class OptionBHeadlessManager:
             meta = f"Pilot (AGY) · {dt}s"
             self.hud.update_last_ai_message(reply[:600], meta=meta)
             self.hud.set_speed_text(f"AGY · {dt}s")
-            self.hud.set_status("AGY · Warm", "green")
+            self.hud.set_status("Standby", "green")
+            self.hud.set_live_activity("")
+            self.hud.increment_tasks()
             _save_conv_turn(user_prompt, reply)
             _record_io_trace("voice" if speak_reply else "text", user_prompt, user_prompt, reply, reply, ["agy_warm"], meta=meta)
             append_report(f"Warm AGY turn #{self.turns_count} ({dt}s): {reply[:140]}")
@@ -695,7 +741,8 @@ class OptionBHeadlessManager:
             "stream-json",
         ]
         t0 = time.time()
-        self.hud.set_status("AGY · Overnight", "amber")
+        self.hud.set_status("Working overnight...", "amber")
+        self.hud.set_live_activity(f"Starting: {goal_prompt[:58]}")
         self.turns_count += 1
         self.hud.set_quota(self.turns_count, 999, 0)
         append_report(f"Started overnight one-shot `agy` ({OVERNIGHT_MODEL}): {goal_prompt[:100]}")
@@ -720,11 +767,15 @@ class OptionBHeadlessManager:
                 lf.flush()
                 try:
                     ev = json.loads(line.strip())
+                    act_lbl, act_app = _describe_stream_event(ev)
+                    if act_lbl:
+                        self.hud.set_live_activity(act_lbl, target_app=act_app)
                     if ev.get("event") == "step_update":
                         delta = (ev.get("step_update") or {}).get("text_delta") or ""
                         if delta:
                             streamed += delta
                             self.hud.update_last_ai_message(streamed.strip()[:600])
+                            self.hud.set_live_activity("Drafting response & next steps...")
                     elif ev.get("event") == "result":
                         final_resp = ((ev.get("result") or {}).get("response") or streamed).strip()
                 except Exception:
@@ -750,6 +801,8 @@ class OptionBHeadlessManager:
         with self._lock:
             has_more = bool(self._goal_queue)
         if rc == 0 and verified_done and not has_more and not STOP_FILE.exists():
+            self.hud.increment_tasks()
+            self.hud.set_live_activity("All tasks verified complete · sleeping Mac...")
             self.hud.set_status("All Done · Sleeping", "green")
             self._stop_caffeinate()
             self.hud.set_sleep_mode(False)
@@ -835,7 +888,8 @@ class OptionBHeadlessManager:
 
                 if is_asleep and not snap["paused"]:
                     self._handle_safe_popups()
-                    self.hud.set_status("AGY · Watching", "green")
+                    self.hud.set_status("Watching apps...", "green")
+                    self.hud.set_live_activity("Monitoring Gemini & Antigravity for popups & progress...")
                     time.sleep(5.0)
                 else:
                     time.sleep(0.25)
