@@ -380,33 +380,39 @@ def monitor_barge_in(
     on_interrupt,
     room_noise_floor: float = 0.03,
     on_level=None,
+    is_speaking_fn=None,
 ) -> None:
     """
-    Responsive barge-in detector: waits ~0.22s to sample speaker bleed, then triggers
-    immediately on 2 consecutive chunks (~110ms) of normal speaking voice above bleed.
+    Responsive barge-in detector:
+      - During silent Thinking (is_speaking_fn() == False): sensitive normal-voice threshold (~0.020)
+        so speaking again immediately stops thinking in ~110ms!
+      - During active TTS playback (is_speaking_fn() == True): speaker-bleed threshold so it never
+        self-triggers on its own speakers while still cutting off instantly when you speak.
     """
     chunk_dur = 0.055
     chunk_samples = int(SAMPLE_RATE * chunk_dur)
     try:
         with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32") as stream:
-            # Brief 0.22s baseline sample of speaker bleed
+            # Brief 0.16s baseline sample of ambient room floor
             bleed = []
-            for _ in range(4):
+            for _ in range(3):
                 if done_event.is_set():
                     return
                 d, _ = stream.read(chunk_samples)
                 bleed.append(float(np.sqrt(np.mean(np.square(d)))))
 
-            bleed_floor = float(np.median(bleed)) if bleed else room_noise_floor
-            # Responsive threshold: catches normal voice during both TTS generation (silent) and playback
-            thresh = max(0.036, min(0.10, max(room_noise_floor, bleed_floor) * 1.42))
+            bleed_floor = min(0.024, float(np.median(bleed))) if bleed else min(0.024, room_noise_floor)
+            think_thresh = max(0.019, min(0.028, bleed_floor * 1.75))
+            speak_thresh = max(0.038, min(0.10, max(room_noise_floor, bleed_floor) * 1.45))
             loud_chunks = 0
 
             while not done_event.is_set():
                 data, _ = stream.read(chunk_samples)
                 rms = float(np.sqrt(np.mean(np.square(data))))
+                speaking_now = True if is_speaking_fn is None else bool(is_speaking_fn())
+                thresh = speak_thresh if speaking_now else think_thresh
                 if on_level:
-                    lvl = max(0.0, (rms - bleed_floor) / max(0.03, thresh))
+                    lvl = max(0.0, (rms - bleed_floor) / max(0.025, thresh))
                     on_level(min(1.0, lvl))
                 if rms >= thresh:
                     loud_chunks += 1

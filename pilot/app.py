@@ -590,7 +590,13 @@ class OptionBHeadlessManager:
 
                 barge_thread = threading.Thread(
                     target=monitor_barge_in,
-                    args=(barge_done, _on_barge, 0.035, self.hud.set_audio_level),
+                    args=(
+                        barge_done,
+                        _on_barge,
+                        0.035,
+                        self.hud.set_audio_level,
+                        lambda: self.hud.snapshot().get("voice_state") == "speaking",
+                    ),
                     daemon=True,
                 )
                 barge_thread.start()
@@ -972,7 +978,7 @@ class PureAgyVoiceLoop:
                 wav, peak_rms, max_mid_pause = record_utterance(
                     self._stop_event,
                     on_level=self.hud.set_audio_level,
-                    silence_seconds=min(1.25, self.profile.get_silence_seconds()),
+                    silence_seconds=max(2.2, self.profile.get_silence_seconds()),
                     on_partial_audio=_on_partial,
                     partial_interval=1.1,
                 )
