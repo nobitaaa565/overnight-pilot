@@ -24,10 +24,10 @@ if (-not (Test-Path $VenvPy)) {
 Write-Host "[OK] Installed Windows dependencies in .venv" -ForegroundColor Green
 
 # 3. Copy default apps_config.json if missing
-$AppsCfg = Join-Path $RootDir "option-b\apps_config.json"
+$AppsCfg = Join-Path $RootDir "pilot\apps_config.json"
 if (-not (Test-Path $AppsCfg)) {
-    Copy-Item (Join-Path $RootDir "option-b\apps_config.example.json") $AppsCfg
-    Write-Host "[OK] Created option-b\apps_config.json" -ForegroundColor Green
+    Copy-Item (Join-Path $RootDir "pilot\apps_config.example.json") $AppsCfg
+    Write-Host "[OK] Created pilot\apps_config.json" -ForegroundColor Green
 }
 
 # 4. Register mac-desktop MCP server in %USERPROFILE%\.gemini\config\mcp_config.json

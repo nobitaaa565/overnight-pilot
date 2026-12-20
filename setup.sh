@@ -23,9 +23,9 @@ fi
 echo "[OK] Installed macOS dependencies in $ROOT_DIR/.venv"
 
 # 3. Copy default apps_config.json if missing
-if [ ! -f "$ROOT_DIR/option-b/apps_config.json" ]; then
-  cp "$ROOT_DIR/option-b/apps_config.example.json" "$ROOT_DIR/option-b/apps_config.json"
-  echo "[OK] Created option-b/apps_config.json"
+if [ ! -f "$ROOT_DIR/pilot/apps_config.json" ]; then
+  cp "$ROOT_DIR/pilot/apps_config.example.json" "$ROOT_DIR/pilot/apps_config.json"
+  echo "[OK] Created pilot/apps_config.json"
 fi
 
 # 4. Register mac-desktop MCP server in ~/.gemini/config/mcp_config.json

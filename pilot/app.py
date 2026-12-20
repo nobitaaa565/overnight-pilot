@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Option B — 100% Pure Headless Antigravity Backend (ZERO Groq API, ZERO paid keys!)
+Overnight Pilot — 100% Pure Headless Antigravity Backend (ZERO Groq API, ZERO paid keys!)
 Dual Thermal/Speed Lifecycle:
   - AWAKE (Interactive): Keeps ONE persistent warm `agy` process (`stream-json`, `gemini-4-hydrogen-low`)
     alive so startup happens ONCE and every command streams live in ~2-4s with zero cold-boot delay!
@@ -37,7 +37,7 @@ APP_DIR = Path(__file__).resolve().parent
 BASE_MAC_AGENT = APP_DIR.parent
 LOGS_DIR = APP_DIR / "logs"
 LOGS_DIR.mkdir(parents=True, exist_ok=True)
-REPORT_FILE = LOGS_DIR / "option_b_report.md"
+REPORT_FILE = LOGS_DIR / "pilot_report.md"
 STYLE_MEMORY_FILE = LOGS_DIR / "learned_style.md"
 CONV_MEMORY_FILE = LOGS_DIR / "conversation_memory.json"
 INSTRUCTIONS_FILE = APP_DIR / "INSTRUCTIONS.md"
@@ -98,7 +98,7 @@ def _find_agy_cli() -> str | None:
 def append_report(line: str) -> None:
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     if not REPORT_FILE.exists():
-        REPORT_FILE.write_text("# Option B (Pure Headless Antigravity + mac-desktop MCP) Report\n\n", encoding="utf-8")
+        REPORT_FILE.write_text("# Overnight Pilot (Pure Headless Antigravity + mac-desktop MCP) Report\n\n", encoding="utf-8")
     with REPORT_FILE.open("a", encoding="utf-8") as f:
         f.write(f"- **[{ts}]** {line}\n")
 
@@ -744,7 +744,7 @@ class OptionBHeadlessManager:
         barge_done.set()
 
     def loop(self) -> None:
-        self.hud.add_log(f"Option B ready · Warm Awake ({FAST_AWAKE_MODEL}) / Cool-Down Asleep ({OVERNIGHT_MODEL})")
+        self.hud.add_log(f"Overnight Pilot ready · Warm Awake ({FAST_AWAKE_MODEL}) / Cool-Down Asleep ({OVERNIGHT_MODEL})")
         # Pre-warm ONE persistent `agy` process right at startup while Awake!
         self._ensure_warm_agy()
         try:
@@ -825,7 +825,7 @@ class PureAgyVoiceLoop:
         self.hud.set_status("AGY · Warm", "green")
 
     def _loop(self) -> None:
-        self.hud.add_log("Option B Voice active (Warm Antigravity · 0 Groq)")
+        self.hud.add_log("Overnight Pilot Voice active (Warm Antigravity · 0 Groq)")
         mic_errs = 0
         while self.active and not self._stop_event.is_set():
             prefix = (self.manager._interrupted_prefix or "").strip()

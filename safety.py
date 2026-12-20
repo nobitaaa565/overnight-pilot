@@ -17,7 +17,7 @@ _HOME_DIR_ESC = re.escape(str(Path.home()))
 _DEFAULT_APPS_CONFIG = Path(
     os.environ.get(
         "NOTCH_APPS_CONFIG",
-        str(Path(__file__).resolve().parent / "option-b" / "apps_config.json"),
+        str(Path(__file__).resolve().parent / "pilot" / "apps_config.json"),
     )
 )
 

@@ -2,7 +2,7 @@
 """
 Windows 10/11 Frameless Dynamic Island HUD (win_hud.py)
 Uses pywebview (Edge WebView2) + pynput global double-tap Alt (Alt + Alt) voice hotkey.
-Matches hud.py's exact HUDState and run_hud() contract so option_b_app.py runs identically on Windows!
+Matches hud.py's exact HUDState and run_hud() contract so app.py runs identically on Windows!
 """
 
 import ctypes
@@ -17,7 +17,7 @@ from typing import Callable
 import pyperclip
 
 PROJECT_DIR = Path(__file__).resolve().parent
-HUD_HTML = PROJECT_DIR / "option-b" / "hud_ui.html"
+HUD_HTML = PROJECT_DIR / "pilot" / "hud_ui.html"
 
 
 @dataclass

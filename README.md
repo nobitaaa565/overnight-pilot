@@ -13,7 +13,7 @@ Most desktop agents either burn paid API credits on every click, blindly spam *"
 - 🧠 **Powered by Headless Antigravity (`agy`)** — Taps directly into your installed Antigravity CLI in the background (**no blank Antigravity window needed**, **0 Groq/OpenAI API keys**, **0 local GPU heat**).
 - 🎭 **Acts Like a Manager, Not a Dumb Auto-Replier** — Reads the full live chat output of each app, compares it against that app's isolated memory, critiques specifics (hooks, repetition, QA errors), and writes concrete next prompts — **never** blindly pasting *"Yes, proceed"* and **never** auto-starting unasked playbooks.
 - 🗂️ **Works With *Any* App You Choose** — Supervise **Gemini, Antigravity, Claude, Cursor, VS Code, Codex**, or allowlisted **Google Chrome** tabs (like Google AI Studio). Just tell it in chat: *"Add Cursor and Claude to my allowed apps."*
-- 🔒 **Strictly Isolated Per-App Memory** — Every app stores its full outputs in its own file (`option-b/logs/memory_<app>.json`), so your work in one app never leaks into another.
+- 🔒 **Strictly Isolated Per-App Memory** — Every app stores its full outputs in its own file (`pilot/logs/memory_<app>.json`), so your work in one app never leaks into another.
 - 💤 **Verified Completion → Auto-Sleep Your Computer** — In `☾ Asleep` mode, once it verifies from the live chat output that every assigned task is 100% done (no pending popups, no active renders/builds), it turns off `Asleep` mode, releases keep-awake, and puts your Mac/PC to sleep automatically.
 
 ---
@@ -103,7 +103,7 @@ Double-click **`Launch-Windows.bat`** to start silently via `pythonw.exe`.
    > *"Add Cursor and Claude to my allowed apps, read what Claude just outputted, and help me finish the auth refactor."*
 3. Toggle **`☾ Asleep`** before stepping away — it will supervise your task, verify completion from the chat output, turn off `Asleep` mode, and put your computer to sleep.
 
-*(You can also edit `option-b/apps_config.json` or `option-b/INSTRUCTIONS.md` anytime to customize your allowed apps, Chrome domains, and quality rules.)*
+*(You can also edit `pilot/apps_config.json` or `pilot/INSTRUCTIONS.md` anytime to customize your allowed apps, Chrome domains, and quality rules.)*
 
 ---
 
@@ -111,8 +111,8 @@ Double-click **`Launch-Windows.bat`** to start silently via `pythonw.exe`.
 
 ```text
 overnight-pilot/
-├── option-b/
-│   ├── option_b_app.py           # Main headless Antigravity (agy) manager + voice loop
+├── pilot/
+│   ├── app.py           # Main headless Antigravity (agy) manager + voice loop
 │   ├── hud_ui.html               # 60fps OLED Dynamic Island UI (shared by macOS & Windows)
 │   ├── INSTRUCTIONS.md           # Universal Operations Manager prompt & rules
 │   └── apps_config.example.json  # Template allowlist for desktop apps & Chrome domains

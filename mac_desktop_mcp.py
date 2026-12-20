@@ -5,7 +5,7 @@ Pure JSON-RPC 2.0 over stdio (zero paid APIs, 0 LLM calls, 100% local macOS eyes
 
 Works with BOTH:
   - Option A: Open-Source Goose CLI (block/goose)
-  - Option B: Antigravity IDE (/goal mode)
+  - Overnight Pilot: Antigravity IDE (/goal mode)
 
 Strictly locked to Gemini & Antigravity with hardcoded safety.py denylist + 16 GB RAM render.lock.
 """
@@ -74,7 +74,7 @@ from safety import (
 )
 
 _LAST_ELEMENTS: dict[str, dict[int, dict[str, Any]]] = {}
-_APP_MEM_DIR = BASE_DIR / "option-b" / "logs"
+_APP_MEM_DIR = BASE_DIR / "pilot" / "logs"
 _APP_MEM_DIR.mkdir(parents=True, exist_ok=True)
 
 
