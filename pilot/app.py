@@ -789,9 +789,11 @@ class OptionBHeadlessManager:
 
         instructions = INSTRUCTIONS_FILE.read_text(encoding="utf-8") if INSTRUCTIONS_FILE.exists() else ""
         learned = STYLE_MEMORY_FILE.read_text(encoding="utf-8") if STYLE_MEMORY_FILE.exists() else ""
+        mem_block = _format_conv_memory_for_prompt(limit=15)
         full_prompt = (
-            "CURRENT_MODE: ASLEEP (User is away/overnight — full autonomous Operations Manager; take your time to think deeply, critique specifically, update per-app memory via `update_app_memory`, and never send generic 'Yes, proceed').\n\n"
-            f"{instructions}\n\n{learned}\n\n"
+            "CURRENT_MODE: ASLEEP (User is away/overnight — full autonomous Operations Manager; take your time to think deeply, critique specifically, update per-app memory via `update_app_memory`, and never send generic 'Yes, proceed').\n"
+            "COMPLETION VERIFICATION RULE: Before finishing, you MUST call `read_app_state` on every app you worked on and verify from the live chat output that ALL assigned tasks are 100% finished (no pending popups, no active renders, no errors). Only once verified complete, end your final message with the exact tag: [ALL_TASKS_VERIFIED_DONE]\n\n"
+            f"{instructions}\n\n{learned}\n\n{mem_block}"
             "Use `mac-desktop` MCP tools for desktop/browser supervision. Reply concisely when complete.\n\n"
             f"=== OVERNIGHT GOAL ===\n{goal_prompt}\n"
         )
@@ -947,6 +949,18 @@ class OptionBHeadlessManager:
                     self._start_caffeinate()
                     self._was_asleep = True
                     append_report("Switched to ASLEEP (cool-down one-shot mode active).")
+                    # If user briefed Pilot while Awake and then clicked Asleep, automatically carry over & run that goal!
+                    with self._lock:
+                        has_queued = bool(self._goal_queue)
+                    if not has_queued and self._last_submitted_prompt:
+                        carryover = (
+                            "Execute the overnight instructions we just discussed in Recent Conversation Memory. "
+                            f"Latest user direction: {self._last_submitted_prompt}"
+                        )
+                        with self._lock:
+                            self._goal_queue.append((carryover, False, True))
+                        self.hud.add_log("Carrying active briefing into Asleep overnight run")
+                        append_report("Auto-started overnight run from recent Awake briefing.")
                 elif not is_asleep and self._was_asleep:
                     self._stop_caffeinate()
                     self._was_asleep = False

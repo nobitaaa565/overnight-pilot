@@ -397,7 +397,7 @@ def _handle_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return {"ok": ok, "app": app_name}
 
     if name == "send_prompt":
-        text = str(args.get("text") or "").strip()
+        text = str(args.get("text") or args.get("prompt") or args.get("message") or "").strip()
         if not text:
             return {"ok": False, "error": "Empty prompt text"}
         switch_app(app_name)
