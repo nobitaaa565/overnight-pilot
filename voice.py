@@ -533,7 +533,9 @@ def record_utterance(
                 if on_partial_audio and (speech_elapsed - last_partial_at) >= partial_interval and len(frames) >= 10:
                     last_partial_at = speech_elapsed
                     threading.Thread(target=_emit_partial, args=(list(frames),), daemon=True).start()
-                if rms >= stop_thresh:
+                # Dynamic stop threshold adapts to your speaking loudness so room/fan hum never hangs recording!
+                dyn_stop = max(stop_thresh, min(0.048, peak_rms * 0.28))
+                if rms >= dyn_stop:
                     if silent_time > 0.18:
                         max_mid_pause = max(max_mid_pause, silent_time)
                     silent_time = 0.0

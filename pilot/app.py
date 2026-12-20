@@ -1082,7 +1082,7 @@ class PureAgyVoiceLoop:
                 wav, peak_rms, max_mid_pause = record_utterance(
                     self._stop_event,
                     on_level=self.hud.set_audio_level,
-                    silence_seconds=max(2.2, self.profile.get_silence_seconds()),
+                    silence_seconds=max(1.85, min(2.3, self.profile.get_silence_seconds())),
                     on_partial_audio=_on_partial,
                     partial_interval=1.1,
                 )
