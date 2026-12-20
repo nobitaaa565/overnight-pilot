@@ -50,12 +50,15 @@ import hud_router as shared_hud
 from agent import _find_approval_button, _speak_out_loud
 from desktop_control import (
     allow_sleep,
+    capture_app_window,
     click_approval_button,
     click_button,
     focus_chrome_tab,
     focus_window,
+    get_frontmost_app,
     get_running_app,
     get_ui_snapshot,
+    list_app_windows,
     minimize_window,
     prevent_sleep,
     sleep_machine,
@@ -247,6 +250,50 @@ def _describe_stream_event(ev: dict) -> tuple[str | None, str | None]:
     return None, None
 
 
+_VISUAL_TRIGGER_RE = re.compile(
+    r"\b(look at|see my screen|on my screen|on screen|what'?s on|check this|watch my screen|screenshot|preview|does this look|what am i looking|visual|layout|this error|this bug|this ui|this design)\b",
+    re.IGNORECASE,
+)
+_VISUAL_BN_HINTS = ("স্ক্রিন দেখ", "এটা দেখ", "কী দেখাচ্ছে", "কি দেখাচ্ছে", "প্রিভিউ", "স্ক্রিনশট", "স্ক্রিনে", "ভুল কোথায়", "ভুল কোথায়")
+
+
+def _needs_visual_context(text: str) -> bool:
+    t = (text or "").strip()
+    return bool(_VISUAL_TRIGGER_RE.search(t)) or any(k in t for k in _VISUAL_BN_HINTS)
+
+
+def _capture_live_screen(front_app: str) -> Path | None:
+    """On-demand lightweight JPEG capture (~80 KB, max 1280px) of the active window or screen."""
+    raw_png = LOGS_DIR / "live_screen_raw.png"
+    out_jpg = LOGS_DIR / "live_screen.jpg"
+    try:
+        captured = False
+        if front_app and front_app not in ("Unknown", "Python", "Overnight Pilot"):
+            captured = bool(capture_app_window(front_app, raw_png))
+        if not captured:
+            if sys.platform == "darwin":
+                subprocess.run(["screencapture", "-x", str(raw_png)], check=False, timeout=5)
+                captured = raw_png.exists()
+            else:
+                import pyautogui
+                pyautogui.screenshot().save(str(raw_png))
+                captured = raw_png.exists()
+        if not captured or not raw_png.exists():
+            return None
+        try:
+            from PIL import Image
+            with Image.open(raw_png) as im:
+                im = im.convert("RGB")
+                im.thumbnail((1280, 1280))
+                im.save(out_jpg, "JPEG", quality=75, optimize=True)
+            raw_png.unlink(missing_ok=True)
+            return out_jpg if out_jpg.exists() else None
+        except Exception:
+            return raw_png
+    except Exception:
+        return None
+
+
 class OptionBHeadlessManager:
     """
     100% Antigravity-powered headless manager (ZERO Groq API calls):
@@ -271,6 +318,8 @@ class OptionBHeadlessManager:
         self._last_submitted_prompt = ""
         self._interrupted_prefix = ""
         self._explicit_stop = False
+        self._front_app = "Standby"
+        self._front_window = ""
         self.speaker = StreamingSpeaker()
         self._barge_event = threading.Event()
         self._cancel_turn = threading.Event()
@@ -550,8 +599,20 @@ class OptionBHeadlessManager:
                 self.hud.update_last_ai_message("Antigravity CLI (`agy`) not found.", meta="agy · missing")
                 return
 
+            # Zero-token local context + on-demand vision capture (ONLY when user asks something visual!)
+            live_ctx_prefix = f"[Active Screen Context: app={self._front_app!r}" + (
+                f", window={self._front_window!r}" if self._front_window else ""
+            ) + "]\n"
+            if _needs_visual_context(user_prompt):
+                self.hud.set_live_activity(f"Inspecting {self._front_app} screen...", target_app=self._front_app)
+                shot = _capture_live_screen(self._front_app)
+                if shot is not None:
+                    live_ctx_prefix += (
+                        f"[ON_DEMAND_SCREENSHOT: {shot} — inspect this image file with your file/image reader to see what is currently on the user's screen before answering.]\n"
+                    )
+
             assert self._warm_proc is not None and self._warm_proc.stdin is not None and self._warm_proc.stdout is not None
-            payload_text = user_prompt
+            payload_text = f"{live_ctx_prefix}{user_prompt}"
             if not self._warm_primed:
                 instructions = INSTRUCTIONS_FILE.read_text(encoding="utf-8") if INSTRUCTIONS_FILE.exists() else ""
                 mem_block = _format_conv_memory_for_prompt(limit=12)
@@ -562,7 +623,7 @@ class OptionBHeadlessManager:
                     "Rules: Reply concisely in 1-2 short plain sentences (no markdown). "
                     "LANGUAGE RULE: If the user speaks or writes Bengali OR Banglish, ALWAYS reply in natural Bangladeshi Bengali script (বাংলা) — NEVER reply in Romanized Banglish! If English, reply in English. "
                     "Use `mac-desktop` MCP tools ONLY when the user asks for a desktop/browser action. Never send generic 'Yes, proceed' — analyze `last_two_paragraphs` + `app_memory` first and write specific prompts.\n\n"
-                    f"User: {user_prompt}"
+                    f"{live_ctx_prefix}User: {user_prompt}"
                 )
                 self._warm_primed = True
 
@@ -846,8 +907,27 @@ class OptionBHeadlessManager:
         self.speaker.finish_and_wait()
         barge_done.set()
 
+    def _screen_watcher_loop(self) -> None:
+        """Zero-token (<1% CPU) local watcher tracking active app & window title every 2.5s."""
+        while not self.hud.snapshot()["stop_requested"]:
+            try:
+                fname, _ = get_frontmost_app()
+                if fname and fname not in ("Unknown", "Python"):
+                    clean_app = str(fname).replace(" IDE", "")
+                    self._front_app = clean_app
+                    wins = list_app_windows(clean_app)
+                    onscreen = [w for w in wins if w.get("onscreen")]
+                    self._front_window = (onscreen[0]["title"] if onscreen else (wins[0]["title"] if wins else ""))[:120]
+                    if not self.hud.snapshot().get("sleep_mode"):
+                        with self.hud._lock:
+                            self.hud.active_target_app = clean_app
+            except Exception:
+                pass
+            time.sleep(2.5)
+
     def loop(self) -> None:
         self.hud.add_log(f"Overnight Pilot ready · Warm Awake ({FAST_AWAKE_MODEL}) / Cool-Down Asleep ({OVERNIGHT_MODEL})")
+        threading.Thread(target=self._screen_watcher_loop, daemon=True).start()
         # Pre-warm ONE persistent `agy` process right at startup while Awake!
         self._ensure_warm_agy()
         try:
