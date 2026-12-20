@@ -1,0 +1,14 @@
+{
+  "allowed_apps": [
+    "Gemini",
+    "Antigravity",
+    "Claude",
+    "Cursor"
+  ],
+  "allowed_chrome_domains": [
+    "aistudio.google.com",
+    "gemini.google.com",
+    "localhost",
+    "127.0.0.1"
+  ]
+}

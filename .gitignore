@@ -1,0 +1,14 @@
+# Runtime state, logs, memories, secrets (never commit)
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+logs/
+option-b/logs/
+option-b/apps_config.json
+option-b/STOP
+*.log
+*.wav
+*.mp3
+*.mp4

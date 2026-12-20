@@ -1,0 +1,10 @@
+pywebview
+pywinauto
+pyautogui
+pynput
+pyperclip
+sounddevice
+numpy
+SpeechRecognition
+edge-tts
+Pillow

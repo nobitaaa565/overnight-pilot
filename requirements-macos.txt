@@ -1,0 +1,11 @@
+pyobjc-core
+pyobjc-framework-Cocoa
+pyobjc-framework-Quartz
+pyobjc-framework-ApplicationServices
+pyobjc-framework-WebKit
+sounddevice
+numpy
+SpeechRecognition
+edge-tts
+pyperclip
+Pillow
