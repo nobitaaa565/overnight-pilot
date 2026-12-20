@@ -614,9 +614,8 @@
           <span id="copiedFlash" class="copied-flash">Copied</span>
           <button type="button" id="badgeSleep" class="badge-pill sleep-pill" aria-pressed="false" title="Switch between Awake (co-pilot) and Asleep (overnight autonomous manager)">☀ Awake</button>
           <button type="button" id="badgeLang" class="badge-pill" aria-pressed="true" title="Voice Language: AUTO / EN / বাংলা">AUTO</button>
-          <button type="button" id="badgeGroq" class="badge-pill" aria-pressed="true" title="Headless Antigravity CLI (agy)">AGY</button>
-          <button type="button" id="badge4B" class="badge-pill" aria-pressed="true" title="Local Desktop MCP Server">MCP</button>
-          <button type="button" id="badgeEye" class="badge-pill" aria-pressed="false" title="Toggle Screen Vision">Eye</button>
+          <span class="badge-pill" aria-pressed="true" title="Headless Antigravity CLI (agy)" style="cursor:default;display:inline-flex;align-items:center;">AGY</span>
+          <span class="badge-pill" aria-pressed="true" title="Local Desktop MCP Server (auto vision & UI control)" style="cursor:default;display:inline-flex;align-items:center;">MCP</span>
           <button type="button" id="collapseBtn" class="collapse-btn" title="Collapse to top notch">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="18 15 12 9 6 15"/>
@@ -663,20 +662,6 @@
       </div>
 
       <form id="dockForm" class="action-dock" autocomplete="off">
-        <button type="button" id="slidersBtn" class="matte-circle" title="Antigravity Headless Routing">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor"/>
-            <line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/>
-            <line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="currentColor"/>
-          </svg>
-        </button>
-
-        <button type="button" id="visionBtn" class="matte-circle vision-btn" aria-pressed="false" title="Toggle Screen Vision">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
-          </svg>
-        </button>
-
         <div class="input-capsule">
           <input id="dockInput" type="text" class="dock-input" placeholder="Tell Pilot what to do or press ⌥⌥ to talk..." />
           <button type="submit" id="primaryPillBtn" class="primary-pill-btn">Talk Live</button>
@@ -739,9 +724,6 @@
   const copiedFlash = document.getElementById('copiedFlash');
   const badgeSleep = document.getElementById('badgeSleep');
   const badgeLang = document.getElementById('badgeLang');
-  const badgeGroq = document.getElementById('badgeGroq');
-  const badge4B = document.getElementById('badge4B');
-  const badgeEye = document.getElementById('badgeEye');
   const collapseBtn = document.getElementById('collapseBtn');
 
   const speedValue = document.getElementById('speedValue');
@@ -756,8 +738,6 @@
   const stoppedPill = document.getElementById('stoppedPill');
 
   const dockForm = document.getElementById('dockForm');
-  const slidersBtn = document.getElementById('slidersBtn');
-  const visionBtn = document.getElementById('visionBtn');
   const dockInput = document.getElementById('dockInput');
   const primaryPillBtn = document.getElementById('primaryPillBtn');
   const pauseBtn = document.getElementById('pauseBtn');
@@ -872,13 +852,7 @@
     copyStr(live.lastAiText);
   });
 
-  slidersBtn.addEventListener('click', () => send({ action: 'cycle_mode' }));
-  routeCycleBtn.addEventListener('click', () => send({ action: 'cycle_mode' }));
   badgeLang.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); send({ action: 'toggle_lang' }); });
-  badgeGroq.addEventListener('click', () => send({ action: 'set_mode', mode: 'groq_first' }));
-  badge4B.addEventListener('click', () => send({ action: 'set_mode', mode: 'local_only' }));
-  visionBtn.addEventListener('click', () => send({ action: 'toggle_vision' }));
-  badgeEye.addEventListener('click', () => send({ action: 'toggle_vision' }));
   pauseBtn.addEventListener('click', () => send({ action: 'toggle_pause' }));
 
   stopBtn.addEventListener('click', () => {
@@ -1142,8 +1116,6 @@
 
     live.vision = !!s.vision_enabled;
     island.dataset.vision = String(live.vision);
-    visionBtn.setAttribute('aria-pressed', String(live.vision));
-    badgeEye.setAttribute('aria-pressed', String(live.vision));
     if (live.vision && !prevVision) live.visionScan = 1.0;
     prevVision = live.vision;
 
@@ -1163,8 +1135,6 @@
         ? 'AUTO: dynamically detects English & বাংলা (click to switch to EN)'
         : (vLang === 'en' ? 'EN: English only (click to switch to বাংলা)' : 'বাংলা: Bengali only (click to switch to AUTO)');
     }
-    badgeGroq.setAttribute('aria-pressed', 'true');
-    badge4B.setAttribute('aria-pressed', 'true');
 
     routeCycleBtn.textContent = 'AGY Headless';
 
