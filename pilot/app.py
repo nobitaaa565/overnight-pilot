@@ -384,13 +384,24 @@ class OptionBHeadlessManager:
         self.hud.set_status("Editing · Speak or type", "amber")
 
     def stop_active_run(self) -> None:
+        """Hard-stop all active voice, thinking, speaking, queued & overnight work (island stays open)."""
+        self._explicit_stop = True
+        self._cancel_turn.set()
+        self._barge_event.set()
         self.speaker.abort()
+        self._interrupted_prefix = ""
+        self.hud.set_live_transcript("")
+        self.hud.set_stopped_editable("")
+        self.hud.remove_trailing_thinking_placeholder()
+        with self._lock:
+            self._goal_queue.clear()
         if self._oneshot_proc and self._oneshot_proc.poll() is None:
             self._oneshot_proc.terminate()
             self._oneshot_proc = None
         if self._turn_busy and self._warm_proc and self._warm_proc.poll() is None:
-            # Restart warm process cleanly if user hit Stop mid-turn
             self._close_warm_agy()
+            threading.Thread(target=self._ensure_warm_agy, daemon=True).start()
+        self.hud.set_status("Stopped · Ready", "green")
 
     def _start_caffeinate(self) -> None:
         if self._caffeinate is None:
@@ -803,6 +814,11 @@ class OptionBHeadlessManager:
                     append_report("Switched to AWAKE (warming persistent fast AGY).")
                     self._ensure_warm_agy()
 
+                if snap["paused"]:
+                    self.hud.set_status("Paused · Click ▶", "amber")
+                    time.sleep(0.25)
+                    continue
+
                 item = None
                 with self._lock:
                     if self._goal_queue:
@@ -858,9 +874,20 @@ class PureAgyVoiceLoop:
         self.hud.set_status("AGY · Warm", "green")
 
     def _loop(self) -> None:
-        self.hud.add_log("Overnight Pilot Voice active (Warm Antigravity · 0 Groq)")
+        self.hud.add_log("Overnight Pilot Voice active (Warm Antigravity)")
         mic_errs = 0
+        last_activity_ts = time.time()
+        MIC_IDLE_TIMEOUT_SEC = 300.0  # Auto-turn off mic after 5 minutes of inactivity
         while self.active and not self._stop_event.is_set():
+            if self.hud.snapshot().get("paused"):
+                self.hud.set_audio_level(0.0)
+                self.hud.set_status("Paused · Click ▶", "amber")
+                time.sleep(0.25)
+                continue
+            if (time.time() - last_activity_ts) >= MIC_IDLE_TIMEOUT_SEC:
+                self.hud.add_log("Mic auto-turned off after 5 min of inactivity")
+                append_report("Mic auto-turned off after 5 min of inactivity.")
+                break
             prefix = (self.manager._interrupted_prefix or "").strip()
             self.hud.set_live_transcript(prefix if prefix else "")
             self.hud.set_voice_state("listening")
@@ -923,6 +950,7 @@ class PureAgyVoiceLoop:
                     self.manager.submit_command(prefix, speak_reply=True, overnight_mode=False, append_to_last_user=True)
                 continue
 
+            last_activity_ts = time.time()
             clean = _normalize_spoken_terms(heard)
             # Echo guard: ignore if the mic somehow picked up the agent's own just-spoken sentence
             last_sp = (self.manager._last_spoken_reply or "").strip()

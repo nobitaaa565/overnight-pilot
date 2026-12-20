@@ -615,7 +615,6 @@
           <button type="button" id="badgeSleep" class="badge-pill sleep-pill" aria-pressed="false" title="Switch between Awake (co-pilot) and Asleep (overnight autonomous manager)">☀ Awake</button>
           <button type="button" id="badgeLang" class="badge-pill" aria-pressed="true" title="Voice Language: AUTO / EN / বাংলা">AUTO</button>
           <span class="badge-pill" aria-pressed="true" title="Headless Antigravity CLI (agy)" style="cursor:default;display:inline-flex;align-items:center;">AGY</span>
-          <span class="badge-pill" aria-pressed="true" title="Local Desktop MCP Server (auto vision & UI control)" style="cursor:default;display:inline-flex;align-items:center;">MCP</span>
           <button type="button" id="collapseBtn" class="collapse-btn" title="Collapse to top notch">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="18 15 12 9 6 15"/>
@@ -667,8 +666,8 @@
           <button type="submit" id="primaryPillBtn" class="primary-pill-btn">Talk Live</button>
         </div>
 
-        <button type="button" id="pauseBtn" class="matte-circle pause-btn" aria-pressed="false" title="Pause / Resume">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <button type="button" id="pauseBtn" class="matte-circle pause-btn" aria-pressed="false" title="Pause / Resume Pilot">
+          <svg id="pauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
             <rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/>
           </svg>
         </button>
@@ -741,6 +740,7 @@
   const dockInput = document.getElementById('dockInput');
   const primaryPillBtn = document.getElementById('primaryPillBtn');
   const pauseBtn = document.getElementById('pauseBtn');
+  const pauseIcon = document.getElementById('pauseIcon');
   const stopBtn = document.getElementById('stopBtn');
 
   const live = {
@@ -1112,7 +1112,15 @@
     liveDot.dataset.state = live.mode;
     collapsedDot.dataset.state = live.mode;
     collapsedMicBtn.setAttribute('aria-pressed', String(live.voiceActive));
-    pauseBtn.setAttribute('aria-pressed', String(!!s.paused));
+    const isPaused = !!s.paused;
+    pauseBtn.setAttribute('aria-pressed', String(isPaused));
+    pauseBtn.title = isPaused ? 'Resume Pilot' : 'Pause Pilot';
+    if (pauseIcon && pauseBtn.dataset.paused !== String(isPaused)) {
+      pauseBtn.dataset.paused = String(isPaused);
+      pauseIcon.innerHTML = isPaused
+        ? '<polygon points="6 4 20 12 6 20 6 4"/>'
+        : '<rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/>';
+    }
 
     live.vision = !!s.vision_enabled;
     island.dataset.vision = String(live.vision);
