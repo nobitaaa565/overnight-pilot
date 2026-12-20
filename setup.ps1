@@ -1,9 +1,9 @@
-﻿# Notch Agent — Windows 10/11 One-Time Setup (PowerShell)
+﻿# Overnight Pilot — Windows 10/11 One-Time Setup (PowerShell)
 $ErrorActionPreference = "Stop"
 $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $RootDir
 
-Write-Host "=== Notch Agent — Windows One-Time Setup ===" -ForegroundColor Cyan
+Write-Host "=== Overnight Pilot — Windows One-Time Setup ===" -ForegroundColor Cyan
 
 # 1. Verify Antigravity CLI (agy)
 $AgyCmd = Get-Command agy -ErrorAction SilentlyContinue

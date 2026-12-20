@@ -3,7 +3,7 @@ set -e
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT_DIR"
 
-echo "=== Notch Agent — macOS One-Time Setup ==="
+echo "=== Overnight Pilot — macOS One-Time Setup ==="
 
 # 1. Verify Antigravity CLI (agy)
 AGY_BIN="$(command -v agy || echo "$HOME/.gemini/bin/agy")"
