@@ -140,8 +140,8 @@ def _save_conv_turn(user_text: str, ai_text: str) -> None:
     hist = _load_conv_memory(limit=40)
     hist.append({
         "ts": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "user": u[:500],
-        "ai": a[:500],
+        "user": u[:12000],
+        "ai": a[:8000],
     })
     CONV_MEMORY_FILE.write_text(json.dumps(hist[-40:], ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -177,42 +177,52 @@ def _google_stt_with_conf(rec: sr.Recognizer, audio: sr.AudioData, locale: str) 
     return "", 0.0
 
 
-def _transcribe_smart(wav_path: Path, lang_mode: str = "auto") -> tuple[str, str]:
-    """
-    Zero-API-key speech-to-text with dynamic English <-> Bengali auto-detection!
-    In 'auto' mode, runs en-US and bn-BD in parallel (~0.5s total) and picks the higher-confidence language.
-    """
-    rec = sr.Recognizer()
-    with sr.AudioFile(str(wav_path)) as src:
-        audio = rec.record(src)
-
+def _transcribe_audio_chunk(rec: sr.Recognizer, audio: sr.AudioData, lang_mode: str) -> tuple[str, str]:
     if lang_mode == "en":
         txt, _ = _google_stt_with_conf(rec, audio, "en-US")
         return txt, "en"
     if lang_mode == "bn":
         txt, _ = _google_stt_with_conf(rec, audio, "bn-BD")
         return txt, "bn"
-
-    # Dynamic AUTO mode: run both locales simultaneously
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
         f_en = ex.submit(_google_stt_with_conf, rec, audio, "en-US")
         f_bn = ex.submit(_google_stt_with_conf, rec, audio, "bn-BD")
         en_txt, en_conf = f_en.result()
         bn_txt, bn_conf = f_bn.result()
-
     if en_txt and not bn_txt:
         return en_txt, "en"
     if bn_txt and not en_txt:
         return bn_txt, "bn"
     if not en_txt and not bn_txt:
         return "", "en"
-
-    # Give a slight nudge to English if the utterance clearly contains English command/everyday words
     en_score = en_conf + (0.04 if _EN_COMMAND_HINT_RE.search(en_txt) else 0.0)
-    # Penalize English slightly if it's very short/garbled compared to high-confidence Bengali
-    if bn_conf > en_score:
-        return bn_txt, "bn"
-    return en_txt, "en"
+    return (bn_txt, "bn") if bn_conf > en_score else (en_txt, "en")
+
+
+def _transcribe_smart(wav_path: Path, lang_mode: str = "en") -> tuple[str, str]:
+    """
+    Limitless zero-API-key speech-to-text:
+      - Automatically chunks long recordings (>30s) into 28s segments and joins them seamlessly
+        so 1-5 minute detailed voice briefings NEVER hit Google STT's ~55s limit!
+    """
+    rec = sr.Recognizer()
+    parts: list[str] = []
+    detected = "bn" if lang_mode == "bn" else "en"
+    with sr.AudioFile(str(wav_path)) as src:
+        total_dur = float(src.DURATION or 0.0)
+        if total_dur <= 32.0:
+            audio = rec.record(src)
+            return _transcribe_audio_chunk(rec, audio, lang_mode)
+        offset = 0.0
+        chunk_len = 28.0
+        while offset < total_dur:
+            audio = rec.record(src, duration=chunk_len)
+            txt, lang = _transcribe_audio_chunk(rec, audio, lang_mode)
+            if txt:
+                parts.append(txt)
+                detected = lang
+            offset += chunk_len
+    return " ".join(parts).strip(), detected
 
 
 _TOOL_ACTIVITY_LABELS = {
@@ -755,7 +765,7 @@ class OptionBHeadlessManager:
             dt = round(time.time() - t0, 1)
             reply = final_resp or streamed.strip() or "(done)"
             meta = f"Pilot (AGY) · {dt}s"
-            self.hud.update_last_ai_message(reply[:600], meta=meta)
+            self.hud.update_last_ai_message(reply[:4000], meta=meta)
             self.hud.set_speed_text(f"AGY · {dt}s")
             self.hud.set_status("Standby", "green")
             self.hud.set_live_activity("")
@@ -863,7 +873,7 @@ class OptionBHeadlessManager:
         verified_done = ("[ALL_TASKS_VERIFIED_DONE]" in reply) or (rc == 0 and not STOP_FILE.exists())
         clean_reply = reply.replace("[ALL_TASKS_VERIFIED_DONE]", "").strip() or "All assigned tasks verified complete."
         meta = f"AGY Overnight · {dt}s · verified"
-        self.hud.update_last_ai_message(clean_reply[:600], meta=meta)
+        self.hud.update_last_ai_message(clean_reply[:4000], meta=meta)
         append_report(f"Overnight `agy` finished (rc={rc}, {dt}s, verified={verified_done}): {clean_reply[:140]}")
 
         has_more = False

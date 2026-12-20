@@ -429,7 +429,7 @@ def monitor_barge_in(
 def record_utterance(
     stop_event: threading.Event,
     on_level=None,
-    max_seconds: float = 45.0,
+    max_seconds: float = 300.0,
     silence_seconds: float = 1.65,
     min_speech_chunks: int = 3,
     on_partial_audio=None,
