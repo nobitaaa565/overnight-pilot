@@ -50,6 +50,8 @@ from desktop_control import (
     list_chrome_tabs,
     paste_and_send,
     press_shortcut,
+    restore_frontmost_app,
+    save_frontmost_app,
     scroll_at,
     get_app_window_bounds,
     switch_app,
@@ -400,12 +402,15 @@ def _handle_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         text = str(args.get("text") or args.get("prompt") or args.get("message") or "").strip()
         if not text:
             return {"ok": False, "error": "Empty prompt text"}
+        prev_app = save_frontmost_app()
         switch_app(app_name)
         prev_ui = get_ui_snapshot(app_name, max_nodes=800, max_depth=20)
         focus_chat_input(app_name)
         ok = paste_and_send(text, press_enter=True, expected_app=app_name)
-        started = verify_send_started(app_name, prev_ui, wait_sec=1.3) if ok else False
-        return {"ok": ok, "verified_started": started, "app": app_name}
+        # Snap right back to whatever app/movie the user was watching!
+        restore_frontmost_app(prev_app, skip_if_name=app_name)
+        started = verify_send_started(app_name, prev_ui, wait_sec=1.1) if ok else False
+        return {"ok": ok, "verified_started": started, "app": app_name, "restored_previous_app": True}
 
     if name == "click_safe_approval":
         ui = get_ui_snapshot(app_name, max_nodes=2500, max_depth=28)

@@ -830,24 +830,113 @@ def click_button(app_name: str, label: str, max_nodes: int = 2500, button_only: 
     return False
 
 
+def save_frontmost_app():
+    """Return the currently frontmost NSRunningApplication (e.g. Chrome/VLC/IINA) so we can snap right back."""
+    try:
+        return AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
+    except Exception:
+        return None
+
+
+def restore_frontmost_app(prev_app, skip_if_name: str = "") -> bool:
+    """Snap focus immediately back to the user's previous app (e.g. movie player/browser)."""
+    if prev_app is None:
+        return False
+    try:
+        pname = str(prev_app.localizedName() or "")
+        if skip_if_name and skip_if_name.lower() in pname.lower():
+            return False
+        if pname in ("Python", "Overnight Pilot"):
+            return False
+        prev_app.activateWithOptions_(AppKit.NSApplicationActivateIgnoringOtherApps)
+        return True
+    except Exception:
+        return False
+
+
+def _silent_ax_press_button(app_name: str, label: str, max_nodes: int = 2500) -> bool:
+    """Press an AXButton directly inside a background app via kAXPressAction — ZERO mouse move, ZERO focus steal!"""
+    app = get_running_app(app_name)
+    if not app or not is_accessibility_trusted():
+        return False
+    ax_app = AS.AXUIElementCreateApplication(app.processIdentifier())
+    AS.AXUIElementSetAttributeValue(ax_app, "AXManualAccessibility", True)
+    needle = (label or "").strip().lower()
+    if not needle:
+        return False
+
+    matches = []
+    visited = 0
+
+    def walk(node, depth: int):
+        nonlocal visited
+        if visited >= max_nodes or depth > 28 or node is None:
+            return
+        visited += 1
+        role = str(_ax_attr(node, AS.kAXRoleAttribute) or "")
+        if role in ("AXButton", "AXPopUpButton"):
+            title = str(_ax_attr(node, AS.kAXTitleAttribute) or "").strip()
+            desc = str(_ax_attr(node, AS.kAXDescriptionAttribute) or "").strip()
+            val = str(_ax_attr(node, AS.kAXValueAttribute) or "").strip()
+            combined = f"{title} {desc} {val}".lower()
+            if needle in combined:
+                matches.append(node)
+        children = _ax_attr(node, AS.kAXChildrenAttribute) or []
+        for ch in children:
+            walk(ch, depth + 1)
+
+    for w in (_ax_attr(ax_app, AS.kAXWindowsAttribute) or []):
+        walk(w, 0)
+
+    if not matches:
+        return False
+    # Press the bottom-most matching button (newest confirmation card) silently in the background!
+    err = AS.AXUIElementPerformAction(matches[-1], AS.kAXPressAction)
+    return err == 0
+
+
 def click_approval_button(app_name: str, label: str = "Allow") -> bool:
     """
-    Click a real permission-card AXButton (e.g. Gemini's 'Allow ⌘↩' card) via exact
-    visible mouse click, falling back to Cmd+Return (⌘↩) if the card stays open.
+    Approve a permission card with ZERO disruption first:
+      1. Try silent background AXPress (NO mouse move, NO focus switch — movie keeps playing!).
+      2. Only if the card stays open, briefly switch -> press Allow / ⌘↩ -> snap right back to your previous app!
     """
-    switch_app(app_name)
-    time.sleep(0.25)
-    clicked = click_button(app_name, label, max_nodes=2500, button_only=True)
-    time.sleep(0.45)
+    prev_app = save_frontmost_app()
 
-    # For Gemini's native `Allow ⌘↩` confirmation card, verify dismissal & fallback to ⌘↩ if needed
+    # Step 1: Try 100% silent background AXPress first (zero cursor movement, zero window switch)
+    if _silent_ax_press_button(app_name, label):
+        time.sleep(0.35)
+        snap = get_ui_snapshot(app_name, max_nodes=2500, max_depth=28)
+        still_waiting = any(b.strip().lower() == label.strip().lower() for b in snap.get("buttons", []))
+        if not still_waiting:
+            return True
+
+    # Step 2: Brief fallback with automatic snap-back to whatever app/movie you were watching
+    try:
+        cur_mouse = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
+    except Exception:
+        cur_mouse = None
+
+    switch_app(app_name)
+    time.sleep(0.22)
+    clicked = click_button(app_name, label, max_nodes=2500, button_only=True)
+    time.sleep(0.35)
+
     if "gemini" in app_name.lower() and label.strip().lower().startswith("allow"):
         snap = get_ui_snapshot(app_name, max_nodes=2500, max_depth=28)
         still_waiting = any(b.strip().lower() == "allow" for b in snap.get("buttons", []))
         if still_waiting:
             press_shortcut("cmd+return")
-            time.sleep(0.45)
-            return True
+            time.sleep(0.35)
+            clicked = True
+
+    # Restore cursor & snap right back to user's previous app/movie!
+    if cur_mouse is not None:
+        try:
+            Quartz.CGWarpMouseCursorPosition((cur_mouse.x, cur_mouse.y))
+        except Exception:
+            pass
+    restore_frontmost_app(prev_app, skip_if_name=app_name)
     return clicked
 
 

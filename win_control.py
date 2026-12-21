@@ -348,6 +348,23 @@ def verify_send_started(app_name: str, sent_text: str, before_snapshot: dict | N
     return (sent_text[:20] in blob) if sent_text else True
 
 
+def save_frontmost_app():
+    try:
+        return ctypes.windll.user32.GetForegroundWindow()
+    except Exception:
+        return None
+
+
+def restore_frontmost_app(prev_hwnd, skip_if_name: str = "") -> bool:
+    if not prev_hwnd:
+        return False
+    try:
+        ctypes.windll.user32.SetForegroundWindow(prev_hwnd)
+        return True
+    except Exception:
+        return False
+
+
 # Cross-platform sleep/wake helpers (Windows Win32 API)
 def prevent_sleep():
     ES_CONTINUOUS = 0x80000000
