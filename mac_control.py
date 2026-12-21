@@ -1004,7 +1004,7 @@ def focus_chat_input(app_name: str) -> bool:
 
     def walk(node, depth: int) -> None:
         nonlocal visited
-        if visited >= 600 or depth > 22 or node is None:
+        if visited >= 2800 or depth > 30 or node is None:
             return
         visited += 1
         role = str(_ax_attr(node, AS.kAXRoleAttribute) or "")
@@ -1019,14 +1019,14 @@ def focus_chat_input(app_name: str) -> bool:
                     ok_s, sz = AS.AXValueGetValue(size_val, AS.kAXValueCGSizeType, None)
                     if ok_p and ok_s and sz.width > 120 and sz.height > 16 and pt.y > 40:
                         item = (pt.y, pt.x + sz.width / 2.0, pt.y + sz.height / 2.0, node)
-                        if any(k in (desc + " " + ph) for k in ("what’s next", "what's next", "ask", "prompt", "message")):
+                        if any(k in (desc + " " + ph) for k in ("describe", "what’s next", "what's next", "ask", "prompt", "message")):
                             named_candidates.append(item)
                         elif sz.height < 280:
                             candidates.append(item)
                 except Exception:
                     pass
         for child in (_ax_attr(node, AS.kAXChildrenAttribute) or []):
-            if visited >= 600:
+            if visited >= 2800:
                 break
             walk(child, depth + 1)
 
@@ -1038,18 +1038,22 @@ def focus_chat_input(app_name: str) -> bool:
         walk(win, 0)
     chosen = named_candidates or candidates
     if chosen:
-        # Pick the lowest (largest y) composer box
+        # Pick the lowest (largest y) composer box and force AX focus + click
         chosen.sort(key=lambda c: c[0], reverse=True)
-        _, cx, cy, _node = chosen[0]
+        _, cx, cy, node = chosen[0]
+        try:
+            AS.AXUIElementSetAttributeValue(node, AS.kAXFocusedAttribute, True)
+        except Exception:
+            pass
         _mouse_click(cx, cy)
-        time.sleep(0.18)
+        time.sleep(0.22)
         return True
-    # Fallback: click bottom-center of Gemini window where composer sits
+    # Fallback: click inside Gemini's "Describe a task" text field (above the bottom toolbar)
     bounds = get_app_window_bounds(app_name)
     if bounds:
         wx, wy, ww, wh = bounds
-        _mouse_click(wx + ww * 0.58, wy + wh - 110.0)
-        time.sleep(0.18)
+        _mouse_click(wx + ww * 0.58, wy + wh - 148.0)
+        time.sleep(0.22)
         return True
     return False
 
@@ -1131,12 +1135,12 @@ def paste_and_send(text: str, press_enter: bool = True, expected_app: str | None
     prev = subprocess.run(["pbpaste"], capture_output=True).stdout
     try:
         subprocess.run(["pbcopy"], input=text.encode("utf-8"), check=True)
-        time.sleep(0.08)
+        time.sleep(0.10)
         _send_key(9, Quartz.kCGEventFlagMaskCommand)  # Cmd+V
-        time.sleep(0.28)
+        time.sleep(0.35)
         if press_enter:
             _send_key(36, 0)  # Return
-            time.sleep(0.10)
+            time.sleep(0.15)
         return True
     finally:
         time.sleep(0.12)
