@@ -403,13 +403,37 @@ def _handle_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         if not text:
             return {"ok": False, "error": "Empty prompt text"}
         prev_app = save_frontmost_app()
+        cur_mouse = None
+        if sys.platform == "darwin":
+            try:
+                import Quartz as _Q
+                cur_mouse = _Q.CGEventGetLocation(_Q.CGEventCreate(None))
+            except Exception:
+                pass
+
         switch_app(app_name)
+        time.sleep(0.35)
         prev_ui = get_ui_snapshot(app_name, max_nodes=800, max_depth=20)
-        focus_chat_input(app_name)
-        ok = paste_and_send(text, press_enter=True, expected_app=app_name)
-        # Snap right back to whatever app/movie the user was watching!
+        ok = False
+        started = False
+        for attempt in range(2):
+            focus_chat_input(app_name)
+            time.sleep(0.25)
+            ok = paste_and_send(text, press_enter=True, expected_app=app_name)
+            if ok:
+                started = verify_send_started(app_name, prev_ui, wait_sec=0.75)
+                if started:
+                    break
+            time.sleep(0.25)
+
+        # Restore cursor & snap right back to whatever app/movie the user was watching!
+        if cur_mouse is not None:
+            try:
+                import Quartz as _Q
+                _Q.CGWarpMouseCursorPosition((cur_mouse.x, cur_mouse.y))
+            except Exception:
+                pass
         restore_frontmost_app(prev_app, skip_if_name=app_name)
-        started = verify_send_started(app_name, prev_ui, wait_sec=1.1) if ok else False
         return {"ok": ok, "verified_started": started, "app": app_name, "restored_previous_app": True}
 
     if name == "click_safe_approval":
