@@ -79,7 +79,7 @@ from voice import (
 shared_hud.set_hud_html(APP_DIR / "hud_ui.html")
 
 FAST_AWAKE_MODEL = os.environ.get("AGY_AWAKE_MODEL", "gemini-4-hydrogen-low")
-OVERNIGHT_MODEL = os.environ.get("AGY_ASLEEP_MODEL", "gemini-4-hydrogen-medium")
+OVERNIGHT_MODEL = os.environ.get("AGY_ASLEEP_MODEL", "gemini-4-neon-medium")
 
 
 def _find_agy_cli() -> str | None:

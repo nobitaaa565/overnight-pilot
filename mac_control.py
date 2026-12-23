@@ -922,9 +922,9 @@ def click_approval_button(app_name: str, label: str = "Allow") -> bool:
     clicked = click_button(app_name, label, max_nodes=2500, button_only=True)
     time.sleep(0.35)
 
-    if "gemini" in app_name.lower() and label.strip().lower().startswith("allow"):
+    if "gemini" in app_name.lower() and label.strip().lower().startswith(("allow", "approve")):
         snap = get_ui_snapshot(app_name, max_nodes=2500, max_depth=28)
-        still_waiting = any(b.strip().lower() == "allow" for b in snap.get("buttons", []))
+        still_waiting = any(b.strip().lower() in ("allow", "approve") for b in snap.get("buttons", []))
         if still_waiting:
             press_shortcut("cmd+return")
             time.sleep(0.35)
