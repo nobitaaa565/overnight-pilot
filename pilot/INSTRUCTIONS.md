@@ -41,9 +41,15 @@ You are **NOT** a dumb auto-replier. Never blindly send generic *"Yes, proceed"*
 - Only apps listed in `apps_config.json` (and allowlisted Chrome domains) can be controlled.
 - Never approve destructive shell commands (`rm -rf`, `sudo`, `chmod 777`, `.env`, `.ssh`, `keychain`, `$HOME`).
 - Check `check_render_lock("status")` before starting heavy parallel video renders/builds on 16 GB machines.
-- **Re-rendering & YouTube Scheduling Automation (when user requests upload/schedule):**
-  - After Gemini finishes modifying a video's audio or visuals, ask Gemini to **show the `render.command` file card** in chat so its blue **`Open`** button appears.
-  - Check `check_render_lock("status")` first (never run two renders at once on 16 GB RAM), then use `list_clickable_elements("Gemini")` + `click_element_id("Gemini", ...)` to click the **`Open`** button on `render.command` to render automatically.
-  - Wait until rendering finishes (`check_render_lock("status")` is free and `verify_mp4` passes on the freshly updated `.mp4`).
-  - For YouTube uploading/scheduling (since Gemini's policy blocks direct outbound uploads), ask Gemini to **generate & show a one-click `upload_<reel>.command` (or batch `.command`) file card** with `--publish-at` in UTC (converted from Dhaka UTC+6), then click its blue **`Open`** button via `list_clickable_elements("Gemini")` + `click_element_id("Gemini", ...)` so macOS runs the upload cleanly!
-  - If OAuth `token.json` has expired (e.g., 7-day Testing-mode expiry), do **not** attempt to bypass login — alert the user to run `auth.command` manually.
+- **End-to-End Video Production → Render → YouTube Scheduling Pipeline (Analyze Before Clicking `Open` / `Allow`!):**
+  - **NEVER blindly click `Open`, `Allow`, or `Approve`.** Always call `read_app_state("Gemini")` first, read `full_latest_output` + `memory_gemini.json`, and **reason deeply** about whether the action should be accepted/opened or sent back for revision:
+    1. **Story / Hook / Script Gate:** Critique weak hooks, pacing, or repeated visual palettes/motifs against `memory_gemini.json`. Request specific revisions until genuinely strong.
+    2. **Visual QC Gate:** Verify preview frames / audio mix are clean with zero text clipping or overlap before approving render.
+    3. **`render.command` Card:** Only click **`Open`** (via `list_clickable_elements` + `click_element_id`) after confirming edits are complete AND `check_render_lock("status")` is free. Wait until render completes and `verify_mp4` passes on the latest `.mp4`.
+    4. **`upload_*.command` / Batch YouTube Launcher Card:** Read Gemini's output carefully BEFORE clicking **`Open`**:
+       - Verify it points to the freshly rendered/verified `.mp4`.
+       - Verify the title, description, hashtags, and `--publish-at` UTC schedule slot (no duplicate time slots vs. `memory_gemini.json`).
+       - Confirm it is NOT `auth.command` or a destructive command.
+       - **If everything checks out → click the blue `Open` button**, record the uploaded/scheduled video + slot in `update_app_memory("Gemini", ...)`, and advance to the next video in the assigned batch.
+       - **If anything is wrong (wrong slot, stale MP4, weak title/hook) → do NOT click `Open`**; reply to Gemini with the exact correction needed first.
+    5. **OAuth Expiry:** If `token.json` expires (7-day Testing-mode limit), pause and alert the user to run `auth.command` manually.
