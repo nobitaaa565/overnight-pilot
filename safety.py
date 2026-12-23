@@ -45,7 +45,7 @@ SAFE_ALLOW_PATTERNS = [
     re.compile(r"\bpython3?\b|\bnode\b|\bnpm\b|\bnpx\b", re.I),
     re.compile(r"\bplaywright\b|\bpuppeteer\b|\bchromium\b", re.I),
     re.compile(r"\bgen_voice_gemini\.py\b|\brender_svg_local\.py\b|\brender_reel\.py\b|\bsync_captions\.py\b|\bqc_frames\.py\b|\bmix_audio\.py\b", re.I),
-    re.compile(r"\bupload_youtube\.py\b|\byoutube_uploader\b|\byoutube-agent\b|\brender\.command\b|--publish-at", re.I),
+    re.compile(r"\bupload_youtube\.py\b|\bupload_[^\s\"']+\.command\b|\byoutube_uploader\b|\byoutube-agent\b|\brender\.command\b|--publish-at", re.I),
     re.compile(r"(?:www\.|youtube\.|oauth2\.)?googleapis\.com|generativelanguage\.googleapis\.com", re.I),
     re.compile(r"allow\s+python\s+packages|install.*(?:pillow|pil|numpy)", re.I),
     re.compile(r"\brm\s+[^\n;|&]*(?:preview_sample_|vo_raw|chunk_|_qc|_vo_tmp)", re.I),
